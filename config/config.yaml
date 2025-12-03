@@ -1,0 +1,28 @@
+mysql:
+  host: "47.105.117.129"
+  port: 3306
+  user: "root"
+  password: "1514327057"
+  db: "GoApp"
+
+redis:
+  host: "47.105.117.129"
+  port: 6379
+  password: "1514327057"
+  db: 0
+
+jwt:
+  secret: "Zke123456"
+  expires: 24h
+
+oss:
+  endpoint: "oss-cn-beijing.aliyuncs.com"
+  bucketName: "zke123"
+
+sts:
+  accessKeyId: "LTAI5t8WYSgR2my1s9vpXB72"
+  accessKeySecret: "nrj30WNnlewXKokXsGPpf3A3o0LXq4"
+  roleArn: "acs:ram::1555243568354250:role/zkeoss"
+  tokenExpireSecond: 3600
+  endpoint: "oss-cn-beijing.aliyuncs.com"
+  
