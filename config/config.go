@@ -58,5 +58,4 @@ func InitConfig() {
 	if err != nil {
 		panic("failed to unmarshal config: " + err.Error())
 	}
-
 }

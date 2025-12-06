@@ -26,3 +26,13 @@ func (r *userinfodao) UpdateProfileDao(userId int, profile *model.UserProfile) b
 	}
 	return true
 }
+
+func (r *userinfodao) GetUserInfoById(userId int) (*model.UserInfo, error) {
+	var userInfo model.UserInfo
+	err := dao.DB.Table("userInfo").Where("id=?", userId).First(&userInfo).Error
+	if err != nil {
+		fmt.Println("Select UserInfo Error")
+		return nil, err
+	}
+	return &userInfo, nil
+}

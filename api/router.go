@@ -30,14 +30,14 @@ func InitRouter(r *gin.Engine, hub *imhub.HubManage) {
 			user.PUT("/image", middleware.JWTAuthMiddleware(), userinfohandler.UpdateImage)
 			//更新个人资料
 			user.PUT("/profile", middleware.JWTAuthMiddleware(), userinfohandler.UpdateProfile)
-			//获取客户端连接
+			//客户端连接
 			user.GET("/ws", middleware.JWTAuthMiddleware(), func(c *gin.Context) {
 				imhandler.ServeWs(hub, c)
 			})
-			//添加好友列表
-			user.GET("/stranger", middleware.JWTAuthMiddleware(), friendhandler.GetUserByAccount)
-			//查询好友列表
+			//添加好友
 			user.GET("/addfriend", middleware.JWTAuthMiddleware(), friendhandler.GetUserByAccount)
+			//好友列表
+			user.GET("/friends", middleware.JWTAuthMiddleware(), friendhandler.GetUserFriends)
 		}
 	}
 

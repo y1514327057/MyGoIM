@@ -29,21 +29,48 @@ func (r *friendDao) GetStatusDao(userId int, friendId int) (*model.Friend, error
 	return &friend, nil
 }
 
-func (r *friendDao) SetFriendStatusDao(userId int, friendInfo *model.UserInfo) bool {
-	friend := model.Friend{
-		UserId:             userId,
-		FriendId:           friendInfo.ID,
-		Status:             1,
-		FriendNickName:     friendInfo.Username,
-		FriendAvatar:       friendInfo.AvatarURL,
-		FriendSignature:    friendInfo.Signature,
-		FriendOnlineStatus: 1,
-		CreateAt:           time.Now(),
+func (r *friendDao) SetFriendStatusDao(userInfo *model.UserInfo, friendInfo *model.UserInfo) bool {
+	//添加事务 保证稳定
+	tx := dao.DB.Begin()
+	friendA := model.Friend{
+		UserId:   userInfo.ID,
+		FriendId: friendInfo.ID,
+		Status:   1,
+		CreateAt: time.Now(),
+	}
+	friendB := model.Friend{
+		UserId:   friendInfo.ID,
+		FriendId: userInfo.ID,
+		Status:   1,
+		CreateAt: time.Now(),
 	}
 	//添加一条好友信息到Mysql中
-	if err := dao.DB.Create(&friend).Error; err != nil {
+	if err := dao.DB.Create(&friendA).Error; err != nil {
 		fmt.Println("DB Create Friend Error", err)
+		tx.Rollback()
 		return false
 	}
+	if err := dao.DB.Create(&friendB).Error; err != nil {
+		fmt.Println("DB Create Friend Error", err)
+		tx.Rollback()
+		return false
+	}
+	tx.Commit()
 	return true
+}
+
+func (r *friendDao) GetFriendsDao(userId int) ([]model.UserInfo, error) {
+	var friendsIds []int
+	var friendsInfo []model.UserInfo
+	//查询好友信息 并且联表查询好友Id
+	err := dao.DB.Table("friends").Where("user_id=?", userId).Pluck("friend_id", &friendsIds).Error
+	if err != nil {
+		return nil, err
+	}
+	//根据好友id  查询好友信息
+	err2 := dao.DB.Table("userInfo").Where("id IN ?", friendsIds).Find(&friendsInfo).Error
+	if err2 != nil {
+		return nil, err2
+	}
+	return friendsInfo, nil
 }
