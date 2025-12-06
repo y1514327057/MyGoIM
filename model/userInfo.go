@@ -16,3 +16,11 @@ type UserInfo struct {
 func (UserInfo) TableName() string {
 	return "userInfo"
 }
+
+// UserUpdate Info
+type UserProfile struct {
+	Username  string `json:"username"`
+	Signature string `json:"signature"`
+	Gender    int    `json:"gender"`
+	Region    string `json:"region"`
+}

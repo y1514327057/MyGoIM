@@ -24,11 +24,17 @@ func Login(c *gin.Context) {
 		})
 		return
 	}
-	//获取token
-	token, err := jwtdeal.GenerateToken(userInfo.ID)
+
 	if userInfo.Account == req.Account && userInfo.Password == req.Password {
+		//获取token
+		token, err := jwtdeal.GenerateToken(userInfo.ID)
+		if err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{
+				"msg": "Generate Token Error",
+			})
+		}
+		userInfo.Password = "xxxxxx"
 		c.JSON(http.StatusOK, gin.H{
-			"code":  200,
 			"msg":   "login success",
 			"data":  userInfo,
 			"token": token,

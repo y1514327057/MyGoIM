@@ -1,0 +1,67 @@
+package userinfohandler
+
+import (
+	"MyAPPFGO/middleware"
+	"MyAPPFGO/model"
+	"MyAPPFGO/service"
+	"github.com/gin-gonic/gin"
+	"net/http"
+)
+
+// 用户信息相关操作
+const OSSRUL = "https://zke123.oss-cn-beijing.aliyuncs.com/avatar/"
+
+// 更新头像
+func UpdateImage(c *gin.Context) {
+	userIdH, exist := c.Get(middleware.ContextUserID)
+	userId := userIdH.(int)
+	if !exist {
+		c.JSON(http.StatusBadRequest, gin.H{
+			"msg": "No Authorization",
+		})
+		return
+	}
+	subimage := c.Query("image")
+	image := OSSRUL + subimage
+	ok := service.UserInfoService.UpdateImageService(userId, image)
+	if !ok {
+		c.JSON(http.StatusInternalServerError, gin.H{
+			"msg": "Update Image Failed",
+		})
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{
+		"msg": "Update Image Successfully",
+	})
+}
+
+// 更新个人信息
+func UpdateProfile(c *gin.Context) {
+	var userprofile model.UserProfile
+	err := c.ShouldBind(&userprofile)
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{
+			"msg": "请求参数错误",
+		})
+		return
+	}
+	userIdH, exist := c.Get(middleware.ContextUserID)
+	userId := userIdH.(int)
+	if !exist {
+		c.JSON(http.StatusBadRequest, gin.H{
+			"msg": "No Authorization",
+		})
+		return
+	}
+	ok := service.UserInfoService.UpdateProfileService(userId, &userprofile)
+	if !ok {
+		c.JSON(http.StatusInternalServerError, gin.H{
+			"msg": "Update Profile Error",
+		})
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{
+		"msg": "Update Profile Successfully",
+	})
+
+}

@@ -1,6 +1,6 @@
 package dto
 
-// 登录请求体
+// Login Request
 type LoginRequest struct {
 	Account  string `json:"account" binding:"required"`
 	Password string `json:"password" binding:"required"`
@@ -11,12 +11,13 @@ func (LoginRequest) TableName() string {
 	return "userInfo"
 }
 
-// 注册请求体
+// Register Request
 type RegisterRequest struct {
 	Username string `json:"username" binding:"required"`
 	Password string `json:"password" binding:"required"`
 }
 
+// Register Response
 type RegisterResponse struct {
 	Account  string `json:"account"`
 	Username string `json:"username"`
