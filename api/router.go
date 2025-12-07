@@ -24,20 +24,31 @@ func InitRouter(r *gin.Engine, hub *imhub.HubManage) {
 			user.POST("/login", loginregisterhandler.Login)
 			//注册
 			user.POST("/register", loginregisterhandler.Register)
-			//生成STS OSS AccessKey
-			user.POST("/osssts", middleware.JWTAuthMiddleware(), stshandler.GetSTS)
-			//更新头像
-			user.PUT("/image", middleware.JWTAuthMiddleware(), userinfohandler.UpdateImage)
-			//更新个人资料
-			user.PUT("/profile", middleware.JWTAuthMiddleware(), userinfohandler.UpdateProfile)
-			//客户端连接
-			user.GET("/ws", middleware.JWTAuthMiddleware(), func(c *gin.Context) {
-				imhandler.ServeWs(hub, c)
-			})
-			//添加好友
-			user.GET("/addfriend", middleware.JWTAuthMiddleware(), friendhandler.GetUserByAccount)
-			//好友列表
-			user.GET("/friends", middleware.JWTAuthMiddleware(), friendhandler.GetUserFriends)
+
+			auth := user.Group("", middleware.JWTAuthMiddleware())
+			{
+				//生成STS OSS AccessKey
+				auth.POST("/osssts", stshandler.GetSTS)
+				//更新头像
+				auth.PUT("/image", userinfohandler.UpdateImage)
+				//更新个人资料
+				auth.PUT("/profile", userinfohandler.UpdateProfile)
+				//客户端连接
+				auth.GET("/ws", func(c *gin.Context) {
+					imhandler.ServeWs(hub, c)
+				})
+				//根据账号查询信息
+				auth.GET("/account", friendhandler.SelectFriend)
+				//添加好友
+				auth.POST("/addfriend", friendhandler.RequestFriend)
+				//查看好友申请
+				auth.GET("/getfriend", friendhandler.GetFriendReq)
+				//处理好友申请
+				auth.POST("/dealfriend", friendhandler.DealFriendReq)
+				//好友列表
+				auth.GET("/friends", friendhandler.GetUserFriends)
+
+			}
 		}
 	}
 

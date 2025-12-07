@@ -74,3 +74,37 @@ func (r *friendDao) GetFriendsDao(userId int) ([]model.UserInfo, error) {
 	}
 	return friendsInfo, nil
 }
+
+func (r *friendDao) RequestFriendDao(friendreq *model.FriendRequest) bool {
+	if friendreq.CreateAt.IsZero() {
+		friendreq.CreateAt = time.Now()
+	}
+	err := dao.DB.Table("friend_request").Create(friendreq).Error
+	if err != nil {
+		fmt.Println("RequestFriend Error")
+		return false
+	}
+	return true
+}
+
+func (r *friendDao) GetFriendReqDao(userId int) ([]model.UserInfo, error) {
+	var friendreqids []int
+	var friendreqInfo []model.UserInfo
+	err := dao.DB.Table("friend_request").Where("to_id=?", userId).Pluck("from_id", &friendreqids).Error
+	if err != nil {
+		return nil, err
+	}
+	err = dao.DB.Table("userInfo").Where("id IN ?", friendreqids).Find(&friendreqInfo).Error
+	if err != nil {
+		return nil, err
+	}
+	return friendreqInfo, nil
+}
+
+func (r *friendDao) RemoveFriendReqDao(userId int, friendId int) bool {
+	err := dao.DB.Table("friend_request").Where("from_id=? AND to_id=? ", friendId, userId).Delete(&model.FriendRequest{}).Error
+	if err != nil {
+		return false
+	}
+	return true
+}

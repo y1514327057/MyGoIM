@@ -9,3 +9,16 @@ type Friend struct {
 	Status   int       `json:"status"`
 	CreateAt time.Time `json:"create_at"`
 }
+
+type FriendRequest struct {
+	ID       int       `json:"id"`
+	FromID   int       `json:"from_id"`
+	ToID     int       `json:"to_id"`
+	Message  string    `json:"message"`
+	CreateAt time.Time `json:"create_at"`
+}
+
+type FriendRequestHandle struct {
+	RequestId int `json:"request_id"`
+	Action    int `json:"action"` //0拒绝,1同意
+}
