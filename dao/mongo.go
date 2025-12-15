@@ -1,0 +1,34 @@
+package dao
+
+import (
+	"MyAPPFGO/config"
+	"context"
+	"fmt"
+	"go.mongodb.org/mongo-driver/mongo"
+	"go.mongodb.org/mongo-driver/mongo/options"
+	"time"
+)
+
+var MDB *mongo.Client
+var MessageDB *mongo.Database
+var MessageCollection *mongo.Collection
+
+func InitMongo() {
+	c := config.Cfg.Mongo
+	uri := fmt.Sprintf("mongodb://%s:%s@%s:%d", c.User, c.Password, c.Host, c.Port)
+	clientOptions := options.Client().ApplyURI(uri)
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	//连接Mongo
+	client, err := mongo.Connect(ctx, clientOptions)
+	if err != nil {
+		fmt.Printf("Mongo Connect Error", err)
+	}
+	if err = client.Ping(ctx, nil); err != nil {
+		fmt.Printf("Mongo Ping Error", err)
+	}
+	MDB = client
+	MessageDB = MDB.Database("im_chat")
+	MessageCollection = MessageDB.Collection("message")
+	fmt.Printf("Mongo Connect Successfully")
+}

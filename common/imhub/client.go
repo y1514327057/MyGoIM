@@ -2,8 +2,8 @@ package imhub
 
 import (
 	"encoding/json"
-	"fmt"
 	"github.com/gorilla/websocket"
+	"log"
 )
 
 // 客户端连接
@@ -11,18 +11,20 @@ type Client struct {
 	Hub    *HubManage
 	Conn   *websocket.Conn
 	Send   chan []byte //接收消息的  服务端向客户端发送消息
-	UserId string
+	UserId int
 }
 type Message struct {
-	Type    string `json:"type"`
-	From    string `json:"from"`
-	To      string `json:"to"`
-	Content string `json:"content"`
+	RouteType string `json:"route_type"` //private/public/system/group
+	MsgType   string `json:"msg_type"`   //text/image/video/file
+	From      int    `json:"from"`       //Who send this msg
+	To        int    `json:"to"`         //Who recive the msg
+	GroupId   int    `json:"group_id"`   //Which group to send
+	Content   string `json:"content"`
+	CreateAt  int64  `json:"create_at"` //CreateTime
 }
 
 func (c *Client) WritePump() {
-	//监听Send是否有信息，有信息发送给客户端
-	//相当于是用户接收消息
+	//监听Send信息，信息发送->客户端
 	defer c.Conn.Close()
 	for {
 		msg, ok := <-c.Send
@@ -32,6 +34,7 @@ func (c *Client) WritePump() {
 		c.Conn.WriteMessage(websocket.TextMessage, msg)
 	}
 }
+
 func (c *Client) ReadPump() {
 	//Client Send Msg to Server
 	defer func() {
@@ -44,18 +47,24 @@ func (c *Client) ReadPump() {
 		if err != nil {
 			break
 		}
-		//Unmarshal JSON Message
+		//Unmarshal JSON Message   []byte -> struct
 		var msg Message
-		if err := json.Unmarshal(message, &msg); err == nil && msg.Type == "private" {
-			fmt.Println("收到的消息:" + msg.Content)
-			//Private chat mode
+		err = json.Unmarshal(message, &msg)
+		if err != nil {
+			break
+		}
+		//Deal Msg
+		switch msg.RouteType {
+		case "private":
 			c.Hub.PrivateMsg <- &msg
-		} else if err == nil && msg.Type == "public" {
-			//Public chat mode
+		case "public":
 			c.Hub.BroadCast <- &msg
-		} else {
-			//Something is wrong,Json Unmarshal failed
-			continue
+		case "group":
+			c.Hub.Group <- &msg
+		case "system":
+			c.Hub.System <- &msg
+		default:
+			log.Printf("UnKnow RouteType:%s", msg.RouteType)
 		}
 	}
 }

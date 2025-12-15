@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"github.com/gin-gonic/gin"
 	"net/http"
+	"strconv"
 )
 
 /**
@@ -153,6 +154,33 @@ func DealFriendReq(c *gin.Context) {
 			"msg": "Add Friend Successfully",
 		})
 	}
+}
+
+// 删除好友
+func DeleteFriend(c *gin.Context) {
+	userIdH, exist := c.Get(middleware.ContextUserID)
+	if !exist {
+		c.JSON(http.StatusUnauthorized, gin.H{
+			"msg": "No Authorization",
+		})
+	}
+	userId := userIdH.(int)
+	friendIdstr := c.Param("friendId")
+	friendId, err := strconv.Atoi(friendIdstr)
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{
+			"msg": "No friendId Provide Or Strconv Error",
+		})
+	}
+	ok := service.FriendService.DeleteFriend(userId, friendId)
+	if !ok {
+		c.JSON(http.StatusInternalServerError, gin.H{
+			"msg": "Delete Friend Error",
+		})
+	}
+	c.JSON(http.StatusOK, gin.H{
+		"msg": "Delete Friend Ok",
+	})
 }
 
 // 查询好友列表

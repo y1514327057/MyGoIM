@@ -19,6 +19,13 @@ type RedisConfig struct {
 	Password string `yaml:"password"`
 	DB       int    `yaml:"db"`
 }
+type MongoConfig struct {
+	Host     string `yaml:"host"`
+	Port     int    `yaml:"port"`
+	User     string `yaml:"user"`
+	Password string `yaml:"password"`
+	DB       string `yaml:"db"`
+}
 
 type JwtConfig struct {
 	Secret  string `yaml:"secret"`
@@ -36,9 +43,11 @@ type OssConfig struct {
 	Endpoint   string `yaml:"endpoint"`
 	BucketName string `yaml:"bucketName"`
 }
+
 type Config struct {
 	MySQL MySQLConfig `yaml:"mysql"`
 	Redis RedisConfig `yaml:"redis"`
+	Mongo MongoConfig `yaml:"mongo"`
 	JWT   JwtConfig   `yaml:"jwt"`
 	STS   STSConfig   `yaml:"sts"`
 	OSS   OssConfig   `yaml:"oss"`

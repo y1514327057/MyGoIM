@@ -43,8 +43,6 @@ func (r *userInfoRespo) RegisterUser(req *dto.RegisterRequest) (*dto.RegisterRes
 	//封装到userInfo 插入Mysql中
 	userInfo.Username = req.Username
 	userInfo.Password = req.Password
-	//是否需要判断账号重复？
-	//判断账号是否复杂度不够？
 
 	//插入数据库
 	if err := dao.DB.Create(&userInfo).Error; err != nil {

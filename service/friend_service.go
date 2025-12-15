@@ -25,9 +25,12 @@ func (r *friendservice) GetFriends(userId int) ([]model.UserInfo, error) {
 func (r *friendservice) RequestFriend(friendreq *model.FriendRequest) bool {
 	return repository.FriendDao.RequestFriendDao(friendreq)
 }
-func (r *friendservice) GetFriendReq(userId int) ([]model.UserInfo, error) {
+func (r *friendservice) GetFriendReq(userId int) ([]model.FriendReqDetail, error) {
 	return repository.FriendDao.GetFriendReqDao(userId)
 }
 func (r *friendservice) RemoveFriendReq(userId int, friendId int) bool {
 	return repository.FriendDao.RemoveFriendReqDao(userId, friendId)
+}
+func (r *friendservice) DeleteFriend(userId int, friendId int) bool {
+	return repository.FriendDao.DeleteFriendDao(userId, friendId)
 }

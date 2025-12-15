@@ -25,4 +25,10 @@ sts:
   roleArn: "acs:ram::1555243568354250:role/zkeoss"
   tokenExpireSecond: 3600
   endpoint: "oss-cn-beijing.aliyuncs.com"
-  
+
+mongo:
+  host: "47.105.117.129"
+  port: 27017
+  user: admin
+  password: "1514327057"
+  db: im_chat

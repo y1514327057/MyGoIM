@@ -1,6 +1,7 @@
 package api
 
 import (
+	"MyAPPFGO/api/handler/chathandler"
 	"MyAPPFGO/api/handler/friendhandler"
 	"MyAPPFGO/api/handler/imhandler"
 	"MyAPPFGO/api/handler/loginregisterhandler"
@@ -14,6 +15,8 @@ import (
 //路由统一注册
 
 func InitRouter(r *gin.Engine, hub *imhub.HubManage) {
+	//全局中间件
+	r.Use(middleware.CrosAuthMiddleware())
 	//创建路由组
 	apiGroup := r.Group("/api")
 	{
@@ -45,11 +48,13 @@ func InitRouter(r *gin.Engine, hub *imhub.HubManage) {
 				auth.GET("/getfriend", friendhandler.GetFriendReq)
 				//处理好友申请
 				auth.POST("/dealfriend", friendhandler.DealFriendReq)
+				//删除好友
+				auth.DELETE("/friend/:friendId", friendhandler.DeleteFriend)
 				//好友列表
 				auth.GET("/friends", friendhandler.GetUserFriends)
-
+				//查询聊天记录
+				auth.GET("/chathistory", chathandler.ChatHistory)
 			}
 		}
 	}
-
 }

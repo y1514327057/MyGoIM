@@ -87,14 +87,11 @@ func (r *friendDao) RequestFriendDao(friendreq *model.FriendRequest) bool {
 	return true
 }
 
-func (r *friendDao) GetFriendReqDao(userId int) ([]model.UserInfo, error) {
-	var friendreqids []int
-	var friendreqInfo []model.UserInfo
-	err := dao.DB.Table("friend_request").Where("to_id=?", userId).Pluck("from_id", &friendreqids).Error
-	if err != nil {
-		return nil, err
-	}
-	err = dao.DB.Table("userInfo").Where("id IN ?", friendreqids).Find(&friendreqInfo).Error
+func (r *friendDao) GetFriendReqDao(userId int) ([]model.FriendReqDetail, error) {
+	var friendreqInfo []model.FriendReqDetail
+	err := dao.DB.Table("friend_request AS f").Select("f.from_id,u.account,u.username,u.avatar_url,f.message").
+		Joins("LEFT JOIN userInfo AS u ON f.from_id=u.id").
+		Where("f.to_id=?", userId).Scan(&friendreqInfo).Error
 	if err != nil {
 		return nil, err
 	}
@@ -103,6 +100,15 @@ func (r *friendDao) GetFriendReqDao(userId int) ([]model.UserInfo, error) {
 
 func (r *friendDao) RemoveFriendReqDao(userId int, friendId int) bool {
 	err := dao.DB.Table("friend_request").Where("from_id=? AND to_id=? ", friendId, userId).Delete(&model.FriendRequest{}).Error
+	if err != nil {
+		return false
+	}
+	return true
+}
+func (r *friendDao) DeleteFriendDao(userId int, friendId int) bool {
+	err := dao.DB.Table("friends").
+		Where("(user_id IN (?,?) AND friend_id IN (?,?)) ", userId, friendId, userId, friendId).
+		Delete(&model.Friend{}).Error
 	if err != nil {
 		return false
 	}

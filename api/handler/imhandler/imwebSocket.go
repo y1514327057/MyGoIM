@@ -7,7 +7,6 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/gorilla/websocket"
 	"net/http"
-	"strconv"
 )
 
 // 处理将 HTTP请求转换成WebSocket长连接
@@ -27,7 +26,6 @@ func ServeWs(hub *imhub.HubManage, c *gin.Context) {
 		return
 	}
 	userId := userIdVal.(int)
-	userIdstr := strconv.Itoa(userId)
 	//将HTTP请求转换成WebSocket长连接
 	conn, err := Upgrader.Upgrade(c.Writer, c.Request, nil)
 	if err != nil {
@@ -40,7 +38,7 @@ func ServeWs(hub *imhub.HubManage, c *gin.Context) {
 		Hub:    hub,
 		Send:   make(chan []byte, 256),
 		Conn:   conn,
-		UserId: userIdstr,
+		UserId: userId,
 	}
 	//注册到Hub中
 	client.Hub.Register <- client

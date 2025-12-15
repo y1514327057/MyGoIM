@@ -22,3 +22,11 @@ type FriendRequestHandle struct {
 	RequestId int `json:"request_id"`
 	Action    int `json:"action"` //0拒绝,1同意
 }
+
+type FriendReqDetail struct {
+	FromID    int    `json:"id"`
+	Account   string `json:"account"`
+	Username  string `json:"username"`
+	AvatarURL string `json:"avatar_url"`
+	Message   string `json:"message"`
+}
