@@ -39,3 +39,22 @@ func (r *chathistorydao) GetChatHistoryDao(userId int, friendId int) ([]imhub.Me
 	}
 	return messages, nil
 }
+func (r *chathistorydao) GetGroupChatHistoryDao(groupId int, beforetime int64) ([]imhub.Message, error) {
+	filter := bson.M{
+		"groupid": groupId,
+	}
+	if beforetime > 0 {
+		filter["createat"] = bson.M{"$lt": beforetime}
+	}
+	opts := options.Find().SetSort(bson.D{{Key: "createat", Value: -1}}).SetLimit(20)
+	cursor, err := dao.MessageCollection.Find(context.TODO(), filter, opts)
+	if err != nil {
+		return nil, err
+	}
+	defer cursor.Close(context.TODO())
+	var messages []imhub.Message
+	if err = cursor.All(context.TODO(), &messages); err != nil {
+		return nil, err
+	}
+	return messages, nil
+}

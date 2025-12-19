@@ -21,6 +21,10 @@ type Message struct {
 	GroupId   int    `json:"group_id"`   //Which group to send
 	Content   string `json:"content"`
 	CreateAt  int64  `json:"create_at"` //CreateTime
+	//冗余字段 首屏缓存+增量同步
+	UserName  string `json:"username"`
+	AvatarUrl string `json:"avatar_url"`
+	GroupRole int    `json:"group_role"` //0群主 1管理员 2群友
 }
 
 func (c *Client) WritePump() {

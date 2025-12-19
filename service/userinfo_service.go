@@ -22,3 +22,7 @@ func (r *userinfoservice) UpdateProfileService(userId int, profile *model.UserPr
 func (r *userinfoservice) GetUserInfoIdService(userId int) (*model.UserInfo, error) {
 	return repository.UserInfoDao.GetUserInfoById(userId)
 }
+
+func (r *userinfoservice) GetUsersByIds(uids []int) ([]model.UserInfo, error) {
+	return repository.UserInfoDao.GetUsersByIdsDao(uids)
+}

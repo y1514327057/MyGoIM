@@ -3,6 +3,7 @@ package api
 import (
 	"MyAPPFGO/api/handler/chathandler"
 	"MyAPPFGO/api/handler/friendhandler"
+	"MyAPPFGO/api/handler/grouphandler"
 	"MyAPPFGO/api/handler/imhandler"
 	"MyAPPFGO/api/handler/loginregisterhandler"
 	"MyAPPFGO/api/handler/stshandler"
@@ -54,6 +55,10 @@ func InitRouter(r *gin.Engine, hub *imhub.HubManage) {
 				auth.GET("/friends", friendhandler.GetUserFriends)
 				//查询聊天记录
 				auth.GET("/chathistory", chathandler.ChatHistory)
+				//查询群聊
+				auth.GET("/group", grouphandler.GetGroup)
+				//历史查询&首屏加载
+				auth.GET("/grouphistory", grouphandler.GroupHistory)
 			}
 		}
 	}

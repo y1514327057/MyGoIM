@@ -36,3 +36,13 @@ func (r *userinfodao) GetUserInfoById(userId int) (*model.UserInfo, error) {
 	}
 	return &userInfo, nil
 }
+
+// 数据量小用副本 大了用指针
+func (r *userinfodao) GetUsersByIdsDao(uids []int) ([]model.UserInfo, error) {
+	var userInfos []model.UserInfo
+	err := dao.DB.Table("userInfo").Where("id IN ?", uids).Find(&userInfos).Error
+	if err != nil {
+		return nil, err
+	}
+	return userInfos, nil
+}
