@@ -8,14 +8,14 @@ import (
 	"MyAPPFGO/api/handler/loginregisterhandler"
 	"MyAPPFGO/api/handler/stshandler"
 	"MyAPPFGO/api/handler/userinfohandler"
-	"MyAPPFGO/common/imhub"
+	"MyAPPFGO/global"
 	"MyAPPFGO/middleware"
 	"github.com/gin-gonic/gin"
 )
 
 //路由统一注册
 
-func InitRouter(r *gin.Engine, hub *imhub.HubManage) {
+func InitRouter(r *gin.Engine, app *global.App) {
 	//全局中间件
 	r.Use(middleware.CrosAuthMiddleware())
 	//创建路由组
@@ -39,8 +39,10 @@ func InitRouter(r *gin.Engine, hub *imhub.HubManage) {
 				auth.PUT("/profile", userinfohandler.UpdateProfile)
 				//客户端连接
 				auth.GET("/ws", func(c *gin.Context) {
-					imhandler.ServeWs(hub, c)
+					imhandler.ServeWs(app.Hub, c)
 				})
+				//退出账号
+				auth.POST("/logout", app.Uhandler.LogOut)
 				//根据账号查询信息
 				auth.GET("/account", friendhandler.SelectFriend)
 				//添加好友
@@ -59,6 +61,8 @@ func InitRouter(r *gin.Engine, hub *imhub.HubManage) {
 				auth.GET("/group", grouphandler.GetGroup)
 				//历史查询&首屏加载
 				auth.GET("/grouphistory", grouphandler.GroupHistory)
+				//查询所有群友
+				auth.GET("/groupmates", grouphandler.GetGroupMates)
 			}
 		}
 	}

@@ -1,6 +1,7 @@
 package userinfohandler
 
 import (
+	"MyAPPFGO/common/imhub"
 	"MyAPPFGO/middleware"
 	"MyAPPFGO/model"
 	"MyAPPFGO/service"
@@ -10,6 +11,14 @@ import (
 
 // 用户信息相关操作
 const OSSRUL = "https://zke123.oss-cn-beijing.aliyuncs.com/avatar/"
+
+type UserHandler struct {
+	hub *imhub.HubManage
+}
+
+func NewUserHandler(hub *imhub.HubManage) *UserHandler {
+	return &UserHandler{hub: hub}
+}
 
 // 更新头像
 func UpdateImage(c *gin.Context) {
@@ -63,5 +72,23 @@ func UpdateProfile(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{
 		"msg": "Update Profile Successfully",
 	})
-
+}
+func (h *UserHandler) LogOut(c *gin.Context) {
+	userIdH, ok := c.Get(middleware.ContextUserID)
+	if !ok {
+		c.JSON(http.StatusUnauthorized, gin.H{
+			"msg": "No Authorization",
+		})
+	}
+	userId := userIdH.(int)
+	ok = h.hub.ForceLogOut(userId)
+	if !ok {
+		c.JSON(http.StatusInternalServerError, gin.H{
+			"msg": "Force Log Out Error",
+		})
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{
+		"msg": "Log Out Successfully",
+	})
 }

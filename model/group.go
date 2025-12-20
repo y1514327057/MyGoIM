@@ -16,4 +16,7 @@ type GroupMembers struct {
 	UserId  int       `json:"user_id"`
 	Role    int       `json:"role"`
 	JointAt time.Time `json:"joint_at"`
+	//冗余信息
+	UserName  string `json:"user_name"`
+	AvatarUrl string `json:"avatar_url"`
 }

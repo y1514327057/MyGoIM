@@ -40,3 +40,11 @@ func (r *groupdao) GetRolesByIdsDao(uids []int, groupId int) ([]model.GroupMembe
 	}
 	return roles, nil
 }
+func (r *groupdao) GetGroupMateDao(groupId int) ([]*model.GroupMembers, error) {
+	var groupmates []*model.GroupMembers
+	err := dao.DB.Table("groupmembers").Where("group_id=?", groupId).Find(&groupmates).Error
+	if err != nil {
+		return nil, err
+	}
+	return groupmates, nil
+}

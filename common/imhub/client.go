@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"github.com/gorilla/websocket"
 	"log"
+	"sync"
 )
 
 // 客户端连接
@@ -12,6 +13,8 @@ type Client struct {
 	Conn   *websocket.Conn
 	Send   chan []byte //接收消息的  服务端向客户端发送消息
 	UserId int
+	//sync once
+	once sync.Once
 }
 type Message struct {
 	RouteType string `json:"route_type"` //private/public/system/group
@@ -29,22 +32,21 @@ type Message struct {
 
 func (c *Client) WritePump() {
 	//监听Send信息，信息发送->客户端
-	defer c.Conn.Close()
+	defer c.Close()
 	for {
 		msg, ok := <-c.Send
 		if !ok {
 			break
 		}
-		c.Conn.WriteMessage(websocket.TextMessage, msg)
+		if err := c.Conn.WriteMessage(websocket.TextMessage, msg); err != nil {
+			break
+		}
 	}
 }
 
 func (c *Client) ReadPump() {
 	//Client Send Msg to Server
-	defer func() {
-		c.Hub.Unregister <- c
-		c.Conn.Close()
-	}()
+	defer c.Close()
 
 	for {
 		_, message, err := c.Conn.ReadMessage()
@@ -71,4 +73,11 @@ func (c *Client) ReadPump() {
 			log.Printf("UnKnow RouteType:%s", msg.RouteType)
 		}
 	}
+}
+func (c *Client) Close() {
+	c.once.Do(func() {
+		c.Hub.Unregister <- c
+		close(c.Send)
+		c.Conn.Close()
+	})
 }

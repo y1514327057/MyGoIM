@@ -19,12 +19,13 @@ func (r *groupservice) GetGroup(userId int) ([]model.Group, error) {
 	return repository.GroupDao.GetGroupDao(userId)
 }
 
-func (r *groupservice) GetGroupHistory(groupId int, beforetime int64) ([]imhub.Message, error) {
+func (r *groupservice) GetGroupHistory(groupId int, beforetime int64, userId int) ([]imhub.Message, int, error) {
 	messages, err := ChatHistoryService.GetGroupChatHistory(groupId, beforetime)
 	if err != nil {
-		return nil, err
+		return nil, -1, err
 	}
 	uidMap := make(map[int]struct{})
+	uidMap[userId] = struct{}{}
 	for _, m := range messages {
 		uidMap[m.From] = struct{}{}
 	}
@@ -34,11 +35,11 @@ func (r *groupservice) GetGroupHistory(groupId int, beforetime int64) ([]imhub.M
 	}
 	userInfos, err := UserInfoService.GetUsersByIds(uids)
 	if err != nil {
-		return nil, err
+		return nil, -1, err
 	}
 	roles, err := r.GetRolesByIds(uids, groupId)
 	if err != nil {
-		return nil, err
+		return nil, -1, err
 	}
 	userMap := make(map[int]model.UserInfo)
 	roleMap := make(map[int]int)
@@ -56,9 +57,33 @@ func (r *groupservice) GetGroupHistory(groupId int, beforetime int64) ([]imhub.M
 		messages[i].AvatarUrl = user.AvatarURL
 		messages[i].GroupRole = role
 	}
-	return messages, nil
+	currentrole := roleMap[userId]
+	return messages, currentrole, nil
 }
 
 func (r *groupservice) GetRolesByIds(uids []int, groupId int) ([]model.GroupMembers, error) {
 	return repository.GroupDao.GetRolesByIdsDao(uids, groupId)
+}
+func (r *groupservice) GetGroupMates(groupId int) ([]*model.GroupMembers, error) {
+	groupmates, err := repository.GroupDao.GetGroupMateDao(groupId)
+	if err != nil {
+		return nil, err
+	}
+	var uids []int
+	for _, v := range groupmates {
+		uids = append(uids, v.UserId)
+	}
+	userInfos, err := UserInfoService.GetUsersByIds(uids)
+	if err != nil {
+		return nil, err
+	}
+	var uinfos = make(map[int]model.UserInfo)
+	for _, v := range userInfos {
+		uinfos[v.ID] = v
+	}
+	for _, m := range groupmates {
+		m.UserName = uinfos[m.UserId].Username
+		m.AvatarUrl = uinfos[m.UserId].AvatarURL
+	}
+	return groupmates, nil
 }

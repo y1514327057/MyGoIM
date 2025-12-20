@@ -2,6 +2,7 @@ package imhub
 
 import (
 	"MyAPPFGO/dao"
+	"MyAPPFGO/enum"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -24,11 +25,31 @@ type HubManage struct {
 	//注入业务能力
 	GetGroupMemberIDs func(groupId int) ([]int, error)
 }
+type WarningMsg struct {
+	Type string
+	Data string
+	Code enum.CloseCode
+}
 
 func (h *HubManage) Run() {
 	for {
 		select {
 		case client := <-h.Register:
+			if oldClient, ok := h.Connections[client.UserId]; ok {
+				//Find OldClient
+				msg := WarningMsg{
+					Type: "system",
+					Data: "You have been logged out due to another login",
+					Code: enum.CloseKickedByAnotherLogin,
+				}
+				data, _ := json.Marshal(msg)
+				select {
+				case oldClient.Send <- data:
+				default:
+				}
+				oldClient.Close()
+			}
+			//Register For new Client
 			h.Connections[client.UserId] = client
 			fmt.Printf("User %v Joined", client.UserId)
 			fmt.Println("当前用户:", func() []int {
@@ -42,7 +63,6 @@ func (h *HubManage) Run() {
 			if _, ok := h.Connections[client.UserId]; ok {
 				delete(h.Connections, client.UserId)
 			}
-			close(client.Send)
 			fmt.Printf("User %v Left", client.UserId)
 		case msg := <-h.BroadCast:
 			go h.saveMessage(msg)
@@ -55,8 +75,7 @@ func (h *HubManage) Run() {
 				select {
 				case c.Send <- m:
 				default:
-					close(c.Send)
-					delete(h.Connections, c.UserId)
+					c.Close()
 				}
 			}
 		case msg := <-h.PrivateMsg:
@@ -67,7 +86,11 @@ func (h *HubManage) Run() {
 				return
 			}
 			if target, ok := h.Connections[msg.To]; ok {
-				target.Send <- m
+				select {
+				case target.Send <- m:
+				default:
+					target.Close()
+				}
 			}
 		case msg := <-h.Group:
 			go h.saveMessage(msg)
@@ -84,7 +107,11 @@ func (h *HubManage) Run() {
 			}
 			for _, mate := range groupIds {
 				if target, ok := h.Connections[mate]; ok {
-					target.Send <- m
+					select {
+					case target.Send <- m:
+					default:
+						target.Close()
+					}
 				}
 			}
 		case msg := <-h.System:
@@ -112,4 +139,12 @@ func (h *HubManage) saveMessage(msg *Message) {
 	if err != nil {
 		fmt.Println("Save Message To Mongo Error", err)
 	}
+}
+
+func (h *HubManage) ForceLogOut(userId int) bool {
+	if client, ok := h.Connections[userId]; ok {
+		client.Close()
+		return true
+	}
+	return false
 }

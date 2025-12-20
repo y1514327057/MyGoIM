@@ -18,7 +18,6 @@ func (r *userinfoservice) UpdateProfileService(userId int, profile *model.UserPr
 	return repository.UserInfoDao.UpdateProfileDao(userId, profile)
 }
 
-// 获取当前账号信息 根据ID
 func (r *userinfoservice) GetUserInfoIdService(userId int) (*model.UserInfo, error) {
 	return repository.UserInfoDao.GetUserInfoById(userId)
 }

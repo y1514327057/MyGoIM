@@ -4,9 +4,11 @@ package main
 
 import (
 	"MyAPPFGO/api"
+	"MyAPPFGO/api/handler/userinfohandler"
 	"MyAPPFGO/common/imhub"
 	"MyAPPFGO/config"
 	"MyAPPFGO/dao"
+	"MyAPPFGO/global"
 	"MyAPPFGO/service"
 	"github.com/gin-gonic/gin"
 )
@@ -21,6 +23,22 @@ func main() {
 	dao.InitRedis()
 	//初始化Mongo
 	dao.InitMongo()
+	hub := newHub()
+	userhandler := userinfohandler.NewUserHandler(hub)
+	app := &global.App{
+		Hub:      hub,
+		Uhandler: userhandler,
+	}
+	//启动连接管理器Hub
+	go hub.Run()
+	//获取gin引擎
+	r := gin.Default()
+	//注册接口
+	api.InitRouter(r, app)
+	//监听端口
+	r.Run(":8080")
+}
+func newHub() *imhub.HubManage {
 	hub := &imhub.HubManage{
 		Connections: make(map[int]*imhub.Client),
 		Register:    make(chan *imhub.Client),
@@ -30,12 +48,5 @@ func main() {
 		Group:       make(chan *imhub.Message),
 	}
 	hub.GetGroupMemberIDs = service.GroupService.GetGroupIds
-	//启动连接管理器Hub
-	go hub.Run()
-	//获取gin引擎
-	r := gin.Default()
-	//注册接口
-	api.InitRouter(r, hub)
-	//监听端口
-	r.Run(":8080")
+	return hub
 }
