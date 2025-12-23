@@ -87,3 +87,6 @@ func (r *groupservice) GetGroupMates(groupId int) ([]*model.GroupMembers, error)
 	}
 	return groupmates, nil
 }
+func (r *groupservice) GetGroupInfosByids(uids []int) ([]model.Group, error) {
+	return repository.GroupDao.GetGroupInfosDao(uids)
+}

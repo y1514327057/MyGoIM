@@ -6,6 +6,8 @@ import (
 	"MyAPPFGO/api/handler/grouphandler"
 	"MyAPPFGO/api/handler/imhandler"
 	"MyAPPFGO/api/handler/loginregisterhandler"
+	"MyAPPFGO/api/handler/privatehandler"
+	"MyAPPFGO/api/handler/sessionhandler"
 	"MyAPPFGO/api/handler/stshandler"
 	"MyAPPFGO/api/handler/userinfohandler"
 	"MyAPPFGO/global"
@@ -59,10 +61,14 @@ func InitRouter(r *gin.Engine, app *global.App) {
 				auth.GET("/chathistory", chathandler.ChatHistory)
 				//查询群聊
 				auth.GET("/group", grouphandler.GetGroup)
-				//历史查询&首屏加载
+				//历史查询&首屏加载 Group
 				auth.GET("/grouphistory", grouphandler.GroupHistory)
+				//历史查询&首屏加载 Private
+				auth.GET("/privatehistory", privatehandler.PrivateHistory)
 				//查询所有群友
 				auth.GET("/groupmates", grouphandler.GetGroupMates)
+				//拉取会话列表
+				auth.GET("/sessionlist", sessionhandler.GetSessionList)
 			}
 		}
 	}

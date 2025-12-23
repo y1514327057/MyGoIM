@@ -18,16 +18,16 @@ type Client struct {
 }
 type Message struct {
 	RouteType string `json:"route_type"` //private/public/system/group
-	MsgType   string `json:"msg_type"`   //text/image/video/file
-	From      int    `json:"from"`       //Who send this msg
-	To        int    `json:"to"`         //Who recive the msg
+	MsgType   string `json:"msg_type" `  //text/image/video/file
+	From      int    `json:"from" `      //Who send this msg
+	To        int    `json:"to" `        //Who recive the msg
 	GroupId   int    `json:"group_id"`   //Which group to send
-	Content   string `json:"content"`
-	CreateAt  int64  `json:"create_at"` //CreateTime
-	//冗余字段 首屏缓存+增量同步
-	UserName  string `json:"username"`
-	AvatarUrl string `json:"avatar_url"`
-	GroupRole int    `json:"group_role"` //0群主 1管理员 2群友
+	Content   string `json:"content" `
+	CreateAt  int64  `json:"create_at" ` //CreateTime
+	UserName  string `json:"username"  ` //Send Msg User
+	AvatarUrl string `json:"avatar_url" `
+	//冗余字段
+	GroupRole int `json:"group_role" ` //0群主 1管理员 2群友
 }
 
 func (c *Client) WritePump() {
@@ -77,7 +77,5 @@ func (c *Client) ReadPump() {
 func (c *Client) Close() {
 	c.once.Do(func() {
 		c.Hub.Unregister <- c
-		close(c.Send)
-		c.Conn.Close()
 	})
 }

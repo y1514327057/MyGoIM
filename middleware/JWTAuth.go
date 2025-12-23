@@ -15,7 +15,7 @@ func JWTAuthMiddleware() gin.HandlerFunc {
 		tokenString := c.GetHeader("Authorization")
 		if tokenString == "" {
 			c.JSON(http.StatusUnauthorized, gin.H{
-				"msg": "No Token Provided，Please Login",
+				"msg": "No Token	 Provided，Please Login",
 			})
 			c.Abort()
 			return
