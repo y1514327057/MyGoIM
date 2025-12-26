@@ -2,6 +2,7 @@ package sessionhandler
 
 import (
 	"MyAPPFGO/middleware"
+	"MyAPPFGO/model"
 	"MyAPPFGO/service"
 	"github.com/gin-gonic/gin"
 	"net/http"
@@ -25,5 +26,20 @@ func GetSessionList(c *gin.Context) {
 	}
 	c.JSON(http.StatusOK, gin.H{
 		"data": messages,
+	})
+}
+func UpdateSession(c *gin.Context) {
+	var sessionupdate model.SessionUpdate
+	if err := c.ShouldBind(&sessionupdate); err != nil {
+		return
+	}
+	if !service.SessionService.UpdateSession(sessionupdate) {
+		c.JSON(http.StatusInternalServerError, gin.H{
+			"msg": "Something Wrong in Update Session",
+		})
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{
+		"msg": "Update Session Successfully",
 	})
 }

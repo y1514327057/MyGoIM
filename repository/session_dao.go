@@ -4,8 +4,10 @@ import (
 	"MyAPPFGO/dao"
 	"MyAPPFGO/model"
 	"context"
+	"fmt"
 	"go.mongodb.org/mongo-driver/bson"
 	"go.mongodb.org/mongo-driver/mongo/options"
+	"time"
 )
 
 type sessiondao struct {
@@ -31,4 +33,25 @@ func (r *sessiondao) GetSessionListDao(userId int) ([]model.SessionMsg, error) {
 		return nil, err
 	}
 	return messages, nil
+}
+func (r *sessiondao) UpdateSessionDao(session model.SessionUpdate) bool {
+	now := time.Now().Unix()
+	collection := dao.MessageDB.Collection("sessionmessage")
+	filter := bson.M{
+		"user_id":   session.UserId,
+		"conv_type": session.ConvType,
+		"target_id": session.TargetId,
+	}
+	update := bson.M{
+		"$set": bson.M{
+			"last_read_at": now,
+			"unread_count": 0,
+		},
+	}
+	_, err := collection.UpdateOne(context.TODO(), filter, update)
+	if err != nil {
+		fmt.Println("Update Session Error:", err)
+		return false
+	}
+	return true
 }

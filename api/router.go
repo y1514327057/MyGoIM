@@ -69,6 +69,8 @@ func InitRouter(r *gin.Engine, app *global.App) {
 				auth.GET("/groupmates", grouphandler.GetGroupMates)
 				//拉取会话列表
 				auth.GET("/sessionlist", sessionhandler.GetSessionList)
+				//更新会话
+				auth.POST("/updatesession", sessionhandler.UpdateSession)
 			}
 		}
 	}

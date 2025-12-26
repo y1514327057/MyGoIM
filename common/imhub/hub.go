@@ -105,6 +105,8 @@ func (h *HubManage) Run() {
 				fmt.Println("Save Message Error")
 				continue
 			}
+			//更新消息状态
+			msg.Status = enum.MsgStatusSaved
 			//2.Marshal Msg to []byte
 			m, ok := h.marshalAndHandleError(msg, "PrivateMsg")
 			if !ok {
@@ -116,6 +118,7 @@ func (h *HubManage) Run() {
 				fmt.Println("Update Session Msg Error")
 				continue
 			}
+
 			//Push Msg
 			h.mu.Lock()
 			target := h.Connections[msg.To]
@@ -130,6 +133,7 @@ func (h *HubManage) Run() {
 		case msg := <-h.Group:
 			ok := h.saveMessage(msg)
 			if !ok {
+			https: //goproxy.cn,direct
 				fmt.Println("Save Message Error")
 				continue
 			}

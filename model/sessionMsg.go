@@ -19,3 +19,10 @@ type SessionMsg struct {
 	AvatarUrl string `json:"avatar_url"`
 	UserName  string `json:"user_name"`
 }
+
+// Update
+type SessionUpdate struct {
+	UserId   int    `bson:"user_id" json:"user_id"`
+	ConvType string `bson:"conv_type" json:"conv_type"`
+	TargetId int    `bson:"target_id" json:"target_id"`
+}

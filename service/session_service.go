@@ -71,3 +71,6 @@ func (r *sessionservice) GetSessionList(userId int) ([]model.SessionMsg, error) 
 	}
 	return messsages, nil
 }
+func (r *sessionservice) UpdateSession(session model.SessionUpdate) bool {
+	return repository.SessionDao.UpdateSessionDao(session)
+}
