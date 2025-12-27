@@ -6,10 +6,11 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"go.mongodb.org/mongo-driver/bson"
-	"go.mongodb.org/mongo-driver/mongo"
 	"sync"
 	"time"
+
+	"go.mongodb.org/mongo-driver/bson"
+	"go.mongodb.org/mongo-driver/mongo"
 )
 
 //连接层
@@ -25,6 +26,7 @@ type HubManage struct {
 	PrivateMsg  chan *Message
 	Group       chan *Message
 	System      chan *Message
+	Ack         chan *AckMessage
 	mu          sync.Mutex
 	//注入业务能力
 	GetGroupMemberIDs func(groupId int) ([]int, error)
@@ -33,6 +35,12 @@ type WarningMsg struct {
 	Type string         `json:"type"`
 	Data string         `json:"data"`
 	Code enum.CloseCode `json:"code"`
+}
+type NotifyMsg struct {
+	Type        string             `json:"type"`
+	MsgStatus   enum.MessageStauts `json:"msg_status"`
+	MsgId       int64              `json:"msg_id"`
+	ClientMsgId int64              `json:"client_msg_id"`
 }
 
 func (h *HubManage) Run() {
@@ -100,13 +108,13 @@ func (h *HubManage) Run() {
 				}
 			}
 		case msg := <-h.PrivateMsg:
+			//更新消息状态
+			msg.Status = enum.MsgStatusSaved
 			//1.Save Msg to MongoDB
 			if !h.saveMessage(msg) {
 				fmt.Println("Save Message Error")
 				continue
 			}
-			//更新消息状态
-			msg.Status = enum.MsgStatusSaved
 			//2.Marshal Msg to []byte
 			m, ok := h.marshalAndHandleError(msg, "PrivateMsg")
 			if !ok {
@@ -118,7 +126,6 @@ func (h *HubManage) Run() {
 				fmt.Println("Update Session Msg Error")
 				continue
 			}
-
 			//Push Msg
 			h.mu.Lock()
 			target := h.Connections[msg.To]
@@ -126,14 +133,15 @@ func (h *HubManage) Run() {
 			if target != nil {
 				select {
 				case target.Send <- m:
+					msg.Status = enum.MsgStatusServerSent
 				default:
+					fmt.Println("Send Message Error Private")
 					target.Close()
 				}
 			}
 		case msg := <-h.Group:
 			ok := h.saveMessage(msg)
 			if !ok {
-			https: //goproxy.cn,direct
 				fmt.Println("Save Message Error")
 				continue
 			}
@@ -172,6 +180,46 @@ func (h *HubManage) Run() {
 		case <-h.System:
 			//TODO系统消息
 			continue
+		case ackmsg := <-h.Ack:
+			//判断Msg是否存在 TODO可优化点
+			msg, err := getMsgByMsgId(ackmsg.MsgId)
+			if err != nil {
+				fmt.Println("getMsgByMsgId Error")
+				continue
+			}
+			if msg == nil {
+				fmt.Println("No msg GET By MsgId")
+				continue
+			}
+			if !updateMsgStatus(ackmsg) {
+				fmt.Println("Update Msg Status Error")
+				continue
+			}
+			//通知发送的客户端
+			h.mu.Lock()
+			sender := h.Connections[msg.From]
+			h.mu.Unlock()
+			notifyMsg := NotifyMsg{
+				Type:        "status_notify",
+				MsgId:       ackmsg.MsgId,
+				ClientMsgId: ackmsg.ClientMsgId,
+				MsgStatus:   ackmsg.MsgStatus,
+			}
+			notifym, err := json.Marshal(notifyMsg)
+			if err != nil {
+				fmt.Println("Marshal Notify Msg Error")
+				continue
+			}
+			if sender != nil {
+				select {
+				case sender.Send <- notifym:
+				default:
+					sender.Close()
+				}
+			} else {
+				//TODO 离线消息确认
+				fmt.Println("SenderClient Has Logged OUT")
+			}
 		}
 	}
 }
@@ -312,4 +360,33 @@ func safeClose(ch chan []byte) {
 	default:
 		close(ch)
 	}
+}
+func updateMsgStatus(ackMsg *AckMessage) bool {
+	filter := bson.M{
+		"msgid":  ackMsg.MsgId,
+		"status": bson.M{"$lt": ackMsg.MsgStatus},
+	}
+	update := bson.M{
+		"$set": bson.M{
+			"status": ackMsg.MsgStatus,
+		},
+	}
+	_, err := dao.MessageCollection.UpdateOne(context.TODO(), filter, update)
+	if err != nil {
+		fmt.Println("Update Message Error In Status")
+		return false
+	}
+	return true
+}
+
+func getMsgByMsgId(MsgId int64) (*Message, error) {
+	filter := bson.M{
+		"msgid": MsgId,
+	}
+	var msg Message
+	err := dao.MessageCollection.FindOne(context.TODO(), filter).Decode(&msg)
+	if err != nil {
+		return nil, err
+	}
+	return &msg, nil
 }

@@ -1,11 +1,13 @@
 package imhub
 
 import (
+	"MyAPPFGO/common/util"
 	"MyAPPFGO/enum"
 	"encoding/json"
-	"github.com/gorilla/websocket"
 	"log"
 	"sync"
+
+	"github.com/gorilla/websocket"
 )
 
 // 客户端连接
@@ -25,15 +27,20 @@ type Message struct {
 	GroupId   int    `json:"group_id"`   //Which group to send
 	Content   string `json:"content" `
 	CreateAt  int64  `json:"create_at" ` //CreateTime
-
 	UserName  string `json:"username"  ` //Send Msg User
 	AvatarUrl string `json:"avatar_url" `
 
+	Type        string             `json:"type" gorm:"-"` //普通消息 还是 ACK
 	ClientMsgId int64              `json:"client_msg_id" gorm:"-"`
 	MsgId       int64              `json:"msg_id"`
-	Status      enum.MessageStauts `json:"status" gorm:"-"`
+	Status      enum.MessageStauts `json:"status"`
 	//冗余字段
 	GroupRole int `json:"group_role" ` //0群主 1管理员 2群友
+}
+type AckMessage struct {
+	ClientMsgId int64              `json:"client_msg_id"`
+	MsgId       int64              `json:"msg_id"`
+	MsgStatus   enum.MessageStauts `json:"msg_status"`
 }
 
 func (c *Client) WritePump() {
@@ -65,18 +72,31 @@ func (c *Client) ReadPump() {
 		if err != nil {
 			break
 		}
-		//Deal Msg
-		switch msg.RouteType {
-		case "private":
-			c.Hub.PrivateMsg <- &msg
-		case "public":
-			c.Hub.BroadCast <- &msg
-		case "group":
-			c.Hub.Group <- &msg
-		case "system":
-			c.Hub.System <- &msg
-		default:
-			log.Printf("UnKnow RouteType:%s", msg.RouteType)
+		//GenerateId for msg
+		msg.MsgId = util.GenerateMsgId()
+		if msg.Type == "chat" {
+			//Deal Msg
+			switch msg.RouteType {
+			case "private":
+				c.Hub.PrivateMsg <- &msg
+			case "public":
+				c.Hub.BroadCast <- &msg
+			case "group":
+				c.Hub.Group <- &msg
+			case "system":
+				c.Hub.System <- &msg
+			default:
+				log.Printf("UnKnow RouteType:%s", msg.RouteType)
+			}
+		} else if msg.Type == "ack" {
+			ack := AckMessage{
+				ClientMsgId: msg.ClientMsgId,
+				MsgId:       msg.MsgId,
+				MsgStatus:   enum.MsgStatusDelivered,
+			}
+			c.Hub.Ack <- &ack
+		} else {
+			log.Printf("Unknow msg.Type:%s", msg.Type)
 		}
 	}
 }

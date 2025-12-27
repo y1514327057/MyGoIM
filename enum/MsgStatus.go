@@ -7,7 +7,9 @@ const (
 	MsgStatusInit MessageStauts = iota
 	//服务端收到了消息  持久化成功
 	MsgStatusSaved
-	//消息发送成功
+	//服务端发送消息
+	MsgStatusServerSent
+	//接收方已ACK
 	MsgStatusDelivered
 	//接收端客户端已读消息
 	MsgStatusRead
