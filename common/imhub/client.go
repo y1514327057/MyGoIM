@@ -4,6 +4,7 @@ import (
 	"MyAPPFGO/common/util"
 	"MyAPPFGO/enum"
 	"encoding/json"
+	"fmt"
 	"log"
 	"sync"
 
@@ -21,26 +22,29 @@ type Client struct {
 }
 type Message struct {
 	RouteType string `json:"route_type"` //private/public/system/group
-	MsgType   string `json:"msg_type" `  //text/image/video/file
-	From      int    `json:"from" `      //Who send this msg
-	To        int    `json:"to" `        //Who recive the msg
+	MsgType   string `json:"msg_type"`   //text/image/video/file
+	From      int    `json:"from"`       //Who send this msg
+	To        int    `json:"to"`         //Who recive the msg
 	GroupId   int    `json:"group_id"`   //Which group to send
-	Content   string `json:"content" `
-	CreateAt  int64  `json:"create_at" ` //CreateTime
-	UserName  string `json:"username"  ` //Send Msg User
-	AvatarUrl string `json:"avatar_url" `
+	Content   string `json:"content"`
+	CreateAt  int64  `json:"create_at"` //CreateTime
+	UserName  string `json:"user_name"` //Send Msg User
+	AvatarUrl string `json:"avatar_url"`
 
-	Type        string             `json:"type" gorm:"-"` //普通消息 还是 ACK
-	ClientMsgId int64              `json:"client_msg_id" gorm:"-"`
+	Type        string             `json:"type" gorm:"-"` //普通消息 还是 ACK  chat/ack
+	ClientMsgId int64              `json:"client_msg_id"`
 	MsgId       int64              `json:"msg_id"`
 	Status      enum.MessageStauts `json:"status"`
 	//冗余字段
-	GroupRole int `json:"group_role" ` //0群主 1管理员 2群友
+	GroupRole int `json:"group_role"` //0群主 1管理员 2群友
 }
 type AckMessage struct {
+	Type        string             `json:"type"`
 	ClientMsgId int64              `json:"client_msg_id"`
 	MsgId       int64              `json:"msg_id"`
 	MsgStatus   enum.MessageStauts `json:"msg_status"`
+	From        int                `json:"from"`
+	To          int                `json:"to"`
 }
 
 func (c *Client) WritePump() {
@@ -49,7 +53,8 @@ func (c *Client) WritePump() {
 	for {
 		msg, ok := <-c.Send
 		if !ok {
-			break
+			fmt.Printf("Write Pump Error")
+			continue
 		}
 		if err := c.Conn.WriteMessage(websocket.TextMessage, msg); err != nil {
 			break
@@ -64,17 +69,19 @@ func (c *Client) ReadPump() {
 	for {
 		_, message, err := c.Conn.ReadMessage()
 		if err != nil {
-			break
+			continue
 		}
+		//Printf Origin Message
+		fmt.Printf(">>>JSON: %s\n", string(message))
 		//Unmarshal JSON Message   []byte -> struct
 		var msg Message
 		err = json.Unmarshal(message, &msg)
 		if err != nil {
-			break
+			continue
 		}
-		//GenerateId for msg
-		msg.MsgId = util.GenerateMsgId()
 		if msg.Type == "chat" {
+			//GenerateId for msg
+			msg.MsgId = util.GenerateMsgId()
 			//Deal Msg
 			switch msg.RouteType {
 			case "private":
@@ -89,10 +96,13 @@ func (c *Client) ReadPump() {
 				log.Printf("UnKnow RouteType:%s", msg.RouteType)
 			}
 		} else if msg.Type == "ack" {
+			//Receiver Send ACK to Sender
 			ack := AckMessage{
 				ClientMsgId: msg.ClientMsgId,
 				MsgId:       msg.MsgId,
 				MsgStatus:   enum.MsgStatusDelivered,
+				From:        msg.To,
+				To:          msg.From,
 			}
 			c.Hub.Ack <- &ack
 		} else {

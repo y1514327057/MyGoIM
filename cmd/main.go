@@ -10,6 +10,7 @@ import (
 	"MyAPPFGO/dao"
 	"MyAPPFGO/global"
 	"MyAPPFGO/service"
+
 	"github.com/gin-gonic/gin"
 )
 
@@ -46,6 +47,7 @@ func newHub() *imhub.HubManage {
 		BroadCast:   make(chan *imhub.Message),
 		PrivateMsg:  make(chan *imhub.Message),
 		Group:       make(chan *imhub.Message),
+		Ack:         make(chan *imhub.AckMessage),
 	}
 	hub.GetGroupMemberIDs = service.GroupService.GetGroupIds
 	return hub

@@ -61,6 +61,7 @@ func (h *HubManage) Run() {
 			//Register For new Client
 			h.Connections[client.UserId] = client
 			h.mu.Unlock()
+			fmt.Printf("User: %d 上线了", client.UserId)
 			//锁外处理旧客户端的清理
 			if oldClient != nil {
 				go func(oc *Client, msg []byte) {
@@ -126,10 +127,31 @@ func (h *HubManage) Run() {
 				fmt.Println("Update Session Msg Error")
 				continue
 			}
+			ackmsg := AckMessage{
+				Type:        "ack",
+				MsgId:       msg.MsgId,
+				MsgStatus:   enum.MsgStatusSaved,
+				ClientMsgId: msg.ClientMsgId,
+				From:        msg.From,
+				To:          msg.To,
+			}
+			ackm, err := json.Marshal(ackmsg)
+			if err != nil {
+				fmt.Println("Marshal ackmsg Error")
+				continue
+			}
 			//Push Msg
 			h.mu.Lock()
+			sender := h.Connections[msg.From]
 			target := h.Connections[msg.To]
 			h.mu.Unlock()
+			if sender != nil {
+				select {
+				case sender.Send <- ackm:
+				default:
+					fmt.Println("Sender Channel Blocking drop")
+				}
+			}
 			if target != nil {
 				select {
 				case target.Send <- m:
@@ -181,26 +203,16 @@ func (h *HubManage) Run() {
 			//TODO系统消息
 			continue
 		case ackmsg := <-h.Ack:
-			//判断Msg是否存在 TODO可优化点
-			msg, err := getMsgByMsgId(ackmsg.MsgId)
-			if err != nil {
-				fmt.Println("getMsgByMsgId Error")
-				continue
-			}
-			if msg == nil {
-				fmt.Println("No msg GET By MsgId")
-				continue
-			}
 			if !updateMsgStatus(ackmsg) {
 				fmt.Println("Update Msg Status Error")
 				continue
 			}
 			//通知发送的客户端
 			h.mu.Lock()
-			sender := h.Connections[msg.From]
+			sender := h.Connections[ackmsg.From]
 			h.mu.Unlock()
 			notifyMsg := NotifyMsg{
-				Type:        "status_notify",
+				Type:        "ack",
 				MsgId:       ackmsg.MsgId,
 				ClientMsgId: ackmsg.ClientMsgId,
 				MsgStatus:   ackmsg.MsgStatus,
