@@ -7,11 +7,13 @@ import (
 	"MyAPPFGO/api/handler/imhandler"
 	"MyAPPFGO/api/handler/loginregisterhandler"
 	"MyAPPFGO/api/handler/privatehandler"
+	"MyAPPFGO/api/handler/searchhandler"
 	"MyAPPFGO/api/handler/sessionhandler"
 	"MyAPPFGO/api/handler/stshandler"
 	"MyAPPFGO/api/handler/userinfohandler"
 	"MyAPPFGO/global"
 	"MyAPPFGO/middleware"
+
 	"github.com/gin-gonic/gin"
 )
 
@@ -71,6 +73,8 @@ func InitRouter(r *gin.Engine, app *global.App) {
 				auth.GET("/sessionlist", sessionhandler.GetSessionList)
 				//更新会话
 				auth.POST("/updatesession", sessionhandler.UpdateSession)
+				//TODO 漫画动漫
+				auth.GET("/search", searchhandler.Search)
 			}
 		}
 	}

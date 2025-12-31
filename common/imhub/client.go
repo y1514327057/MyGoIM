@@ -21,11 +21,11 @@ type Client struct {
 	once sync.Once
 }
 type Message struct {
-	RouteType string `json:"route_type"` //private/public/system/group
-	MsgType   string `json:"msg_type"`   //text/image/video/file
-	From      int    `json:"from"`       //Who send this msg
-	To        int    `json:"to"`         //Who recive the msg
-	GroupId   int    `json:"group_id"`   //Which group to send
+	RouteType string `json:"route_type" bson:"route_type"` //private/public/system/group
+	MsgType   string `json:"msg_type"`                     //text/image/video/file
+	From      int    `json:"from"`                         //Who send this msg
+	To        int    `json:"to"`                           //Who recive the msg
+	GroupId   int    `json:"group_id"`                     //Which group to send
 	Content   string `json:"content"`
 	CreateAt  int64  `json:"create_at"` //CreateTime
 	UserName  string `json:"user_name"` //Send Msg User
@@ -54,7 +54,7 @@ func (c *Client) WritePump() {
 		msg, ok := <-c.Send
 		if !ok {
 			fmt.Printf("Write Pump Error")
-			continue
+			break
 		}
 		if err := c.Conn.WriteMessage(websocket.TextMessage, msg); err != nil {
 			break
@@ -69,7 +69,7 @@ func (c *Client) ReadPump() {
 	for {
 		_, message, err := c.Conn.ReadMessage()
 		if err != nil {
-			continue
+			break
 		}
 		//Printf Origin Message
 		fmt.Printf(">>>JSON: %s\n", string(message))

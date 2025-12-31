@@ -24,6 +24,8 @@ func main() {
 	dao.InitRedis()
 	//初始化Mongo
 	dao.InitMongo()
+	//Close GRPC
+	defer service.CloseSearchConnection()
 	hub := newHub()
 	userhandler := userinfohandler.NewUserHandler(hub)
 	app := &global.App{

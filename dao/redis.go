@@ -4,6 +4,7 @@ import (
 	"MyAPPFGO/config"
 	"context"
 	"fmt"
+
 	"github.com/redis/go-redis/v9"
 )
 
@@ -21,7 +22,7 @@ func InitRedis() {
 	//测试连接
 	_, err := RDB.Ping(context.Background()).Result()
 	if err != nil {
-		panic("fail to connect to redis: " + err.Error())
+		fmt.Println("Redis connect Error:", err)
 	}
 	fmt.Println("Redis connect successfully")
 }
