@@ -39,6 +39,9 @@ func UpdateSession(c *gin.Context) {
 	var sessionupdate model.SessionUpdate
 	var conversationId string
 	if err := c.ShouldBind(&sessionupdate); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{
+			"msg": "No Authorization",
+		})
 		return
 	}
 	if sessionupdate.ConvType == "private" {
@@ -48,10 +51,11 @@ func UpdateSession(c *gin.Context) {
 			from, to = to, from
 		}
 		conversationId = "p:" + strconv.Itoa(from) + "_" + strconv.Itoa(to)
-		dao.RDB.Set(context.TODO(), "active:"+strconv.Itoa(sessionupdate.UserId), conversationId, 30*time.Minute)
+		dao.RDB.Set(context.TODO(), "active:"+strconv.Itoa(sessionupdate.UserId), conversationId, 2*time.Minute)
 	} else if sessionupdate.ConvType == "group" {
 		key := "group_active:" + strconv.Itoa(sessionupdate.TargetId)
-		dao.RDB.SAdd(context.TODO(), key, sessionupdate.UserId, 30*time.Minute)
+		dao.RDB.SAdd(context.TODO(), key, sessionupdate.UserId)
+		dao.RDB.Expire(context.TODO(), key, 2*time.Minute)
 	}
 	//Publish
 	messages, err := service.EventService.SelectMsgStatus(sessionupdate)
@@ -74,5 +78,33 @@ func UpdateSession(c *gin.Context) {
 	}
 	c.JSON(http.StatusOK, gin.H{
 		"msg": "Update Session Successfully",
+	})
+}
+func LeaveSession(c *gin.Context) {
+	var sessionleave model.SessionUpdate
+	if err := c.ShouldBind(&sessionleave); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{
+			"msg": "No Authorization",
+		})
+		return
+	}
+	userIdH, ok := c.Get(middleware.ContextUserID)
+	if !ok {
+		c.JSON(http.StatusUnauthorized, gin.H{
+			"msg": "No Authorization",
+		})
+		return
+	}
+	userId := userIdH.(int)
+	var conversationId string
+	if sessionleave.ConvType == "private" {
+		conversationId = "active:" + strconv.Itoa(userId)
+		dao.RDB.Del(context.TODO(), conversationId)
+	} else if sessionleave.ConvType == "group" {
+		conversationId = "group_active:" + strconv.Itoa(sessionleave.TargetId)
+		dao.RDB.SRem(context.TODO(), conversationId, sessionleave.UserId)
+	}
+	c.JSON(http.StatusOK, gin.H{
+		"msg": "User:" + strconv.Itoa(sessionleave.UserId) + "Leaved",
 	})
 }

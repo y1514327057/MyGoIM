@@ -75,6 +75,8 @@ func InitRouter(r *gin.Engine, app *global.App) {
 				auth.GET("/sessionlist", sessionhandler.GetSessionList)
 				//点进一个会话
 				auth.POST("/updatesession", sessionhandler.UpdateSession)
+				//退出一个会话
+				auth.POST("/leavesession", sessionhandler.LeaveSession)
 				//TODO 漫画动漫
 				auth.GET("/search", searchhandler.Search)
 			}
