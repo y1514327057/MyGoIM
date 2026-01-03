@@ -6,6 +6,8 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"log"
+	"strconv"
 	"sync"
 	"time"
 
@@ -259,6 +261,20 @@ func (h *HubManage) updateSessionMsg(msg *Message) bool {
 	now := time.Now().Unix()
 	routetype := msg.RouteType
 	if routetype == "private" {
+		//Construct ConversationId
+		from, to := msg.From, msg.To
+		if from > to {
+			from, to = to, from
+		}
+		conversationId := "p:" + strconv.Itoa(from) + "_" + strconv.Itoa(to)
+		conversationRedis, err := dao.RDB.Get(context.TODO(), "active:"+strconv.Itoa(msg.To)).Result()
+		if err != nil {
+			log.Println("Redis Get Key Error %v", err)
+		}
+		isChatting := false
+		if conversationRedis == conversationId {
+			isChatting = true
+		}
 		//Sender
 		senderFilter := bson.M{
 			"user_id":   msg.From,
@@ -283,28 +299,44 @@ func (h *HubManage) updateSessionMsg(msg *Message) bool {
 			"target_id": msg.From,
 			"conv_type": "private",
 		}
+		setData := bson.M{
+			"update_at":          now,
+			"last_msg_type":      msg.MsgType,
+			"last_msg_content":   msg.Content,
+			"last_msg_at":        now,
+			"last_msg_user_name": msg.UserName,
+		}
 		receiverUpdate := bson.M{
-			"$set": bson.M{
-				"update_at":          now,
-				"last_msg_type":      msg.MsgType,
-				"last_msg_content":   msg.Content,
-				"last_msg_at":        now,
-				"last_msg_user_name": msg.UserName,
-			},
-			"$inc": bson.M{
-				"unread_count": 1,
-			},
+			"$set": setData,
+		}
+		if isChatting {
+			setData["last_read_at"] = now
+			setData["unread_count"] = 0
+		} else {
+			receiverUpdate["$inc"] = bson.M{"unread_count": 1}
 		}
 		models := []mongo.WriteModel{
 			mongo.NewUpdateOneModel().SetUpsert(true).SetFilter(senderFilter).SetUpdate(senderUpdate),
 			mongo.NewUpdateOneModel().SetUpsert(true).SetFilter(receiverFilter).SetUpdate(receiverUpdate),
 		}
-		_, err := collection.BulkWrite(context.TODO(), models)
+		_, err = collection.BulkWrite(context.TODO(), models)
 		if err != nil {
 			fmt.Println("Wrong In BulkWrite")
 			return false
 		}
+		return true
 	} else if routetype == "group" {
+		gmembers, err := dao.RDB.SMembers(context.TODO(), "group_active:"+strconv.Itoa(msg.GroupId)).Result()
+		if err != nil {
+			log.Println("Redis Get GroupMembers Error (updateSessionMsg)")
+			return false
+		}
+		activeMap := make(map[int]struct{}, len(gmembers))
+		for _, idStr := range gmembers {
+			if id, err := strconv.Atoi(idStr); err == nil {
+				activeMap[id] = struct{}{}
+			}
+		}
 		groupids, err := h.GetGroupMemberIDs(msg.GroupId)
 		if err != nil {
 			return false
@@ -316,8 +348,9 @@ func (h *HubManage) updateSessionMsg(msg *Message) bool {
 				"target_id": msg.GroupId,
 				"conv_type": "group",
 			}
+			_, isActive := activeMap[uid]
 			var update bson.M
-			if uid == msg.From {
+			if uid == msg.From || isActive {
 				update = bson.M{
 					"$set": bson.M{
 						"last_read_at":       now,
@@ -326,7 +359,7 @@ func (h *HubManage) updateSessionMsg(msg *Message) bool {
 						"last_msg_type":      msg.MsgType,
 						"last_msg_content":   msg.Content,
 						"last_msg_at":        now,
-						"last_msg_user_name": msg.UserName, // 谁发的
+						"last_msg_user_name": msg.UserName, // 谁发的、
 					},
 				}
 			} else {
@@ -389,16 +422,4 @@ func updateMsgStatus(ackMsg *AckMessage) bool {
 		return false
 	}
 	return true
-}
-
-func getMsgByMsgId(MsgId int64) (*Message, error) {
-	filter := bson.M{
-		"msgid": MsgId,
-	}
-	var msg Message
-	err := dao.MessageCollection.FindOne(context.TODO(), filter).Decode(&msg)
-	if err != nil {
-		return nil, err
-	}
-	return &msg, nil
 }

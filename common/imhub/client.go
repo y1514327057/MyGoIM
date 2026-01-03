@@ -2,13 +2,17 @@ package imhub
 
 import (
 	"MyAPPFGO/common/util"
+	"MyAPPFGO/dao"
 	"MyAPPFGO/enum"
+	"context"
 	"encoding/json"
 	"fmt"
 	"log"
+	"strconv"
 	"sync"
 
 	"github.com/gorilla/websocket"
+	"github.com/redis/go-redis/v9"
 )
 
 // 客户端连接
@@ -21,11 +25,11 @@ type Client struct {
 	once sync.Once
 }
 type Message struct {
-	RouteType string `json:"route_type" bson:"route_type"` //private/public/system/group
-	MsgType   string `json:"msg_type"`                     //text/image/video/file
-	From      int    `json:"from"`                         //Who send this msg
-	To        int    `json:"to"`                           //Who recive the msg
-	GroupId   int    `json:"group_id"`                     //Which group to send
+	RouteType string `json:"route_type"` //private/public/system/group
+	MsgType   string `json:"msg_type"`   //text/image/video/file
+	From      int    `json:"from"`       //Who send this msg
+	To        int    `json:"to"`         //Who recive the msg
+	GroupId   int    `json:"group_id"`   //Which group to send
 	Content   string `json:"content"`
 	CreateAt  int64  `json:"create_at"` //CreateTime
 	UserName  string `json:"user_name"` //Send Msg User
@@ -57,6 +61,7 @@ func (c *Client) WritePump() {
 			break
 		}
 		if err := c.Conn.WriteMessage(websocket.TextMessage, msg); err != nil {
+			log.Println("WriteMessage Error")
 			break
 		}
 	}
@@ -97,14 +102,36 @@ func (c *Client) ReadPump() {
 			}
 		} else if msg.Type == "ack" {
 			//Receiver Send ACK to Sender
-			ack := AckMessage{
+			from, to := msg.From, msg.To
+			if from > to {
+				from, to = to, from
+			}
+			conversationId := "p:" + strconv.Itoa(from) + "_" + strconv.Itoa(to)
+			conversationRedis, err := dao.RDB.Get(context.TODO(), "active:"+strconv.Itoa(msg.From)).Result()
+			if err != nil && err == redis.Nil {
+				log.Println("No Key was Found")
+			} else if err != nil && err != redis.Nil {
+				log.Printf("Redis Error (ACK Response): %v", err)
+			}
+			ack := &AckMessage{
 				ClientMsgId: msg.ClientMsgId,
 				MsgId:       msg.MsgId,
-				MsgStatus:   enum.MsgStatusDelivered,
 				From:        msg.To,
 				To:          msg.From,
 			}
-			c.Hub.Ack <- &ack
+			if conversationRedis == conversationId {
+				ack.MsgStatus = enum.MsgStatusRead
+			} else {
+				ack.MsgStatus = enum.MsgStatusDelivered
+			}
+			//非阻塞异步发送
+			select {
+			case c.Hub.Ack <- ack:
+			default:
+				go func(a *AckMessage) {
+					c.Hub.Ack <- a
+				}(ack)
+			}
 		} else {
 			log.Printf("Unknow msg.Type:%s", msg.Type)
 		}

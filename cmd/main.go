@@ -8,6 +8,7 @@ import (
 	"MyAPPFGO/common/imhub"
 	"MyAPPFGO/config"
 	"MyAPPFGO/dao"
+	"MyAPPFGO/event"
 	"MyAPPFGO/global"
 	"MyAPPFGO/service"
 
@@ -32,6 +33,8 @@ func main() {
 		Hub:      hub,
 		Uhandler: userhandler,
 	}
+	//启动事件监听 如果有人发布了refresh 就去执行这个RefreshHandler
+	event.EventBus.Subscribe("refresh", event.RefreshHandler(hub))
 	//启动连接管理器Hub
 	go hub.Run()
 	//获取gin引擎
@@ -44,12 +47,12 @@ func main() {
 func newHub() *imhub.HubManage {
 	hub := &imhub.HubManage{
 		Connections: make(map[int]*imhub.Client),
-		Register:    make(chan *imhub.Client),
-		Unregister:  make(chan *imhub.Client),
+		Register:    make(chan *imhub.Client, 32),
+		Unregister:  make(chan *imhub.Client, 32),
 		BroadCast:   make(chan *imhub.Message),
-		PrivateMsg:  make(chan *imhub.Message),
-		Group:       make(chan *imhub.Message),
-		Ack:         make(chan *imhub.AckMessage),
+		PrivateMsg:  make(chan *imhub.Message, 1024),
+		Group:       make(chan *imhub.Message, 1024),
+		Ack:         make(chan *imhub.AckMessage, 512),
 	}
 	hub.GetGroupMemberIDs = service.GroupService.GetGroupIds
 	return hub

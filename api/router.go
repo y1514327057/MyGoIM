@@ -49,6 +49,8 @@ func InitRouter(r *gin.Engine, app *global.App) {
 				auth.POST("/logout", app.Uhandler.LogOut)
 				//根据账号查询信息
 				auth.GET("/account", friendhandler.SelectFriend)
+				//根据Id查询信息
+				auth.GET("/userinfo", userinfohandler.GetUserInfoById)
 				//添加好友
 				auth.POST("/addfriend", friendhandler.RequestFriend)
 				//查看好友申请
@@ -71,7 +73,7 @@ func InitRouter(r *gin.Engine, app *global.App) {
 				auth.GET("/groupmates", grouphandler.GetGroupMates)
 				//拉取会话列表
 				auth.GET("/sessionlist", sessionhandler.GetSessionList)
-				//更新会话
+				//点进一个会话
 				auth.POST("/updatesession", sessionhandler.UpdateSession)
 				//TODO 漫画动漫
 				auth.GET("/search", searchhandler.Search)
