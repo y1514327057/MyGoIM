@@ -7,11 +7,13 @@ import (
 	"MyAPPFGO/api/handler/imhandler"
 	"MyAPPFGO/api/handler/loginregisterhandler"
 	"MyAPPFGO/api/handler/privatehandler"
+	"MyAPPFGO/api/handler/searchhandler"
 	"MyAPPFGO/api/handler/sessionhandler"
 	"MyAPPFGO/api/handler/stshandler"
 	"MyAPPFGO/api/handler/userinfohandler"
 	"MyAPPFGO/global"
 	"MyAPPFGO/middleware"
+
 	"github.com/gin-gonic/gin"
 )
 
@@ -47,6 +49,8 @@ func InitRouter(r *gin.Engine, app *global.App) {
 				auth.POST("/logout", app.Uhandler.LogOut)
 				//根据账号查询信息
 				auth.GET("/account", friendhandler.SelectFriend)
+				//根据Id查询信息
+				auth.GET("/userinfo", userinfohandler.GetUserInfoById)
 				//添加好友
 				auth.POST("/addfriend", friendhandler.RequestFriend)
 				//查看好友申请
@@ -69,8 +73,12 @@ func InitRouter(r *gin.Engine, app *global.App) {
 				auth.GET("/groupmates", grouphandler.GetGroupMates)
 				//拉取会话列表
 				auth.GET("/sessionlist", sessionhandler.GetSessionList)
-				//更新会话
+				//点进一个会话
 				auth.POST("/updatesession", sessionhandler.UpdateSession)
+				//退出一个会话
+				auth.POST("/leavesession", sessionhandler.LeaveSession)
+				//TODO 漫画动漫
+				auth.GET("/search", searchhandler.Search)
 			}
 		}
 	}

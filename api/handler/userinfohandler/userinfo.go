@@ -5,8 +5,10 @@ import (
 	"MyAPPFGO/middleware"
 	"MyAPPFGO/model"
 	"MyAPPFGO/service"
-	"github.com/gin-gonic/gin"
 	"net/http"
+	"strconv"
+
+	"github.com/gin-gonic/gin"
 )
 
 // 用户信息相关操作
@@ -90,5 +92,42 @@ func (h *UserHandler) LogOut(c *gin.Context) {
 	}
 	c.JSON(http.StatusOK, gin.H{
 		"msg": "Log Out Successfully",
+	})
+}
+func GetUserInfoById(c *gin.Context) {
+	curIdH, ok := c.Get(middleware.ContextUserID)
+	if !ok {
+		c.JSON(http.StatusUnauthorized, gin.H{
+			"msg": "No Authorization",
+		})
+		return
+	}
+	curId := curIdH.(int)
+	userIdstr := c.Query("userId")
+	userId, err := strconv.Atoi(userIdstr)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{
+			"msg": "String Conver to Int Error",
+		})
+		return
+	}
+	userinfo, err := service.UserInfoService.GetUserInfoIdService(userId)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{
+			"msg": "Get UserInfo By Ids Error(GetUserInfoById)",
+		})
+		return
+	}
+	//查询好友状态  0不是 1是
+	var status int
+	friend, err := service.FriendService.GetFriendStatus(curId, userId)
+	if err == nil && friend != nil {
+		status = 1
+	} else if err == nil && friend == nil {
+		status = 0
+	}
+	c.JSON(http.StatusOK, gin.H{
+		"data":         userinfo,
+		"relationship": status,
 	})
 }

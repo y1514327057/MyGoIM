@@ -1,0 +1,39 @@
+syntax = "proto3";
+
+//这是 proto 的逻辑命名空间，不是 Go 的 package
+package search;
+
+// 添加这一行，告诉翻译官生成的 Go 代码放在哪里，包名叫什么
+option go_package = "MyAPPGO/api/proto/search";
+
+/*搜索请求
+ type SearchRequest struct {
+    Query string `protobuf:"bytes,1,opt,name=query,proto3"`
+    Limit int32  `protobuf:"varint,2,opt,name=limit,proto3"`
+}
+ */
+message SearchRequest {
+  //查询词
+  string query = 1;
+  //返回结果的条数
+  int32 limit = 2;
+}
+
+// 搜索结果文档  对外最小暴露原则 Doc
+message SearchDoc {
+  int64 id = 1;
+  string title = 2;
+}
+
+// 搜索响应
+message SearchResponse {
+  repeated SearchDoc docs = 1;
+  bool aborted = 2;
+  string reason = 3;
+}
+
+// --- 关键部分：定义服务接口 ---
+service SearchService {
+  // 定义一个名为 DoSearch 的远程过程调用
+  rpc DoSearch(SearchRequest) returns (SearchResponse);
+}
