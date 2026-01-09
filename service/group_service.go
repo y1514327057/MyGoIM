@@ -4,6 +4,7 @@ import (
 	"MyAPPFGO/common/imhub"
 	"MyAPPFGO/model"
 	"MyAPPFGO/repository"
+	"errors"
 )
 
 type groupservice struct {
@@ -11,14 +12,17 @@ type groupservice struct {
 
 var GroupService = new(groupservice)
 
+// 根据群ID查询 群友ids
 func (r *groupservice) GetGroupIds(groupId int) ([]int, error) {
 	return repository.GroupDao.GetGroupIdsDao(groupId)
 }
 
+// 查询user的群ids
 func (r *groupservice) GetGroup(userId int) ([]model.Group, error) {
 	return repository.GroupDao.GetGroupDao(userId)
 }
 
+// 查询群聊历史聊天记录
 func (r *groupservice) GetGroupHistory(groupId int, beforetime int64, userId int) ([]imhub.Message, int, error) {
 	messages, err := ChatHistoryService.GetGroupChatHistory(groupId, beforetime)
 	if err != nil {
@@ -61,9 +65,12 @@ func (r *groupservice) GetGroupHistory(groupId int, beforetime int64, userId int
 	return messages, currentrole, nil
 }
 
+// 查询 users的群角色
 func (r *groupservice) GetRolesByIds(uids []int, groupId int) ([]model.GroupMembers, error) {
 	return repository.GroupDao.GetRolesByIdsDao(uids, groupId)
 }
+
+// 查询 群成员信息
 func (r *groupservice) GetGroupMates(groupId int) ([]*model.GroupMembers, error) {
 	groupmates, err := repository.GroupDao.GetGroupMateDao(groupId)
 	if err != nil {
@@ -87,6 +94,37 @@ func (r *groupservice) GetGroupMates(groupId int) ([]*model.GroupMembers, error)
 	}
 	return groupmates, nil
 }
+
+// 根据群ids查询 群信息
 func (r *groupservice) GetGroupInfosByids(uids []int) ([]model.Group, error) {
 	return repository.GroupDao.GetGroupInfosDao(uids)
+}
+
+// 创建群聊
+func (r *groupservice) GenerateGroup(userId int, groupInfo model.GenerateGroup) (model.Group, error) {
+	return repository.GroupDao.GenerateGroupDao(userId, groupInfo)
+}
+
+// 查询当前用户在群聊中的身份
+func (r *groupservice) GetCurrentRole(userId int, groupId int) (int, error) {
+	return repository.GroupDao.GetCurrentRoleDao(userId, groupId)
+}
+
+// 申请入群的请求
+func (r *groupservice) GenerateGroupRequest(groupRequest model.GroupRequest) error {
+	exists, err := repository.GroupDao.GetGroupRequestExist(groupRequest)
+	if err != nil {
+		return nil
+	}
+	if exists {
+		return errors.New("Already Existed")
+	}
+	err = repository.GroupDao.GenerateGroupRequestDao(groupRequest)
+	if err != nil {
+		return err
+	}
+	return nil
+}
+func (r *groupservice) GetGroupInfoById(groupId int) (model.Group, error) {
+	return repository.GroupDao.GetGroupInforByIdDao(groupId)
 }

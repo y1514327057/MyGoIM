@@ -4,8 +4,9 @@ import (
 	"MyAPPFGO/dao"
 	"MyAPPFGO/model"
 	"fmt"
-	"gorm.io/gorm"
 	"time"
+
+	"gorm.io/gorm"
 )
 
 type friendDao struct {
@@ -76,6 +77,7 @@ func (r *friendDao) GetFriendsDao(userId int) ([]model.UserInfo, error) {
 }
 
 func (r *friendDao) RequestFriendDao(friendreq *model.FriendRequest) bool {
+	//防止重复申请
 	if friendreq.CreateAt.IsZero() {
 		friendreq.CreateAt = time.Now()
 	}

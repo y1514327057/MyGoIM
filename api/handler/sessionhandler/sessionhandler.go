@@ -36,6 +36,14 @@ func GetSessionList(c *gin.Context) {
 	})
 }
 func UpdateSession(c *gin.Context) {
+	userIdH, ok := c.Get(middleware.ContextUserID)
+	if !ok {
+		c.JSON(http.StatusUnauthorized, gin.H{
+			"msg": "No Authorization",
+		})
+		return
+	}
+	userId := userIdH.(int)
 	var sessionupdate model.SessionUpdate
 	var conversationId string
 	if err := c.ShouldBind(&sessionupdate); err != nil {
@@ -76,9 +84,23 @@ func UpdateSession(c *gin.Context) {
 		})
 		return
 	}
-	c.JSON(http.StatusOK, gin.H{
-		"msg": "Update Session Successfully",
-	})
+	if sessionupdate.ConvType == "private" {
+		c.JSON(http.StatusOK, gin.H{
+			"msg": "Update Session Successfully",
+		})
+	} else if sessionupdate.ConvType == "group" {
+		role, err := service.GroupService.GetCurrentRole(userId, sessionupdate.TargetId)
+		if err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{
+				"msg": "Get Current Role Error",
+			})
+			return
+		}
+		c.JSON(http.StatusOK, gin.H{
+			"msg":         "Update Session Successfully",
+			"currentrole": role,
+		})
+	}
 }
 func LeaveSession(c *gin.Context) {
 	var sessionleave model.SessionUpdate

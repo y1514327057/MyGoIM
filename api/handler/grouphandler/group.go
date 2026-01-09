@@ -2,12 +2,15 @@ package grouphandler
 
 import (
 	"MyAPPFGO/middleware"
+	"MyAPPFGO/model"
 	"MyAPPFGO/service"
-	"github.com/gin-gonic/gin"
 	"net/http"
 	"strconv"
+
+	"github.com/gin-gonic/gin"
 )
 
+// 查找群聊
 func GetGroup(c *gin.Context) {
 	userIdH, ok := c.Get(middleware.ContextUserID)
 	if !ok {
@@ -29,6 +32,7 @@ func GetGroup(c *gin.Context) {
 	})
 }
 
+// 群聊历史记录&首屏加载
 func GroupHistory(c *gin.Context) {
 	userIdstr, ok := c.Get(middleware.ContextUserID)
 	if !ok {
@@ -71,6 +75,8 @@ func GroupHistory(c *gin.Context) {
 		"currentRole": currentrole,
 	})
 }
+
+// 查询群友
 func GetGroupMates(c *gin.Context) {
 	groupIdstr := c.Query("groupId")
 	groupId, err := strconv.Atoi(groupIdstr)
@@ -89,5 +95,91 @@ func GetGroupMates(c *gin.Context) {
 	}
 	c.JSON(http.StatusOK, gin.H{
 		"data": groupmatesInfo,
+	})
+}
+
+// 创建群聊
+func CreateGroup(c *gin.Context) {
+	userIdH, ok := c.Get(middleware.ContextUserID)
+	if !ok {
+		c.JSON(http.StatusUnauthorized, gin.H{
+			"msg": "No Authorization",
+		})
+		return
+	}
+	userId := userIdH.(int)
+	var generategroup model.GenerateGroup
+	if err := c.ShouldBindJSON(&generategroup); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{
+			"error": "No Valid Request Body Input",
+		})
+		return
+	}
+	groupInfo, err := service.GroupService.GenerateGroup(userId, generategroup)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{
+			"error": "Generate Group Failed",
+		})
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{
+		"msg":  "Generate Group Successfully",
+		"data": groupInfo,
+	})
+}
+
+// 删除群聊
+func DeleteGroup(c *gin.Context) {
+
+}
+
+// 申请加入群聊
+func JoinGroup(c *gin.Context) {
+	userIdH, ok := c.Get(middleware.ContextUserID)
+	if !ok {
+		c.JSON(http.StatusUnauthorized, gin.H{
+			"msg": "No Authorization",
+		})
+		return
+	}
+	userId := userIdH.(int)
+	var groupRequest model.GroupRequest
+	if err := c.ShouldBindJSON(&groupRequest); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{
+			"msg": "No Valid Request Body Found",
+		})
+		return
+	}
+	groupRequest.UserId = userId
+	if err := service.GroupService.GenerateGroupRequest(groupRequest); err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{
+			"msg": "Something is wrong in Add Request:" + err.Error(),
+		})
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{
+		"msg": "Request Send Successfully",
+	})
+}
+func GetGroupRequest(c *gin.Context) {
+
+}
+func GetGroupInfo(c *gin.Context) {
+	groupIdstr := c.Query("groupId")
+	groupId, err := strconv.Atoi(groupIdstr)
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{
+			"msg": "No GroupId Provided",
+		})
+		return
+	}
+	groupInfo, err := service.GroupService.GetGroupInfoById(groupId)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{
+			"msg": "Something is wrong in Server:" + err.Error(),
+		})
+	}
+	c.JSON(http.StatusOK, gin.H{
+		"data": groupInfo,
 	})
 }

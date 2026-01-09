@@ -63,8 +63,18 @@ func InitRouter(r *gin.Engine, app *global.App) {
 				auth.GET("/friends", friendhandler.GetUserFriends)
 				//查询聊天记录
 				auth.GET("/chathistory", chathandler.ChatHistory)
-				//查询群聊
+				//加载群列表
 				auth.GET("/group", grouphandler.GetGroup)
+				//查询群信息
+				auth.GET("/getgroup", grouphandler.GetGroupInfo)
+				//创建群聊
+				auth.POST("/creategroup", grouphandler.CreateGroup)
+				//申请加入群聊
+				auth.POST("/joingroup", grouphandler.JoinGroup)
+				//查看群聊请求
+				auth.GET("/getgrouprequest", grouphandler.GetGroupRequest)
+				//删除群聊
+				auth.POST("/deletegroup", grouphandler.DeleteGroup)
 				//历史查询&首屏加载 Group
 				auth.GET("/grouphistory", grouphandler.GroupHistory)
 				//历史查询&首屏加载 Private

@@ -4,6 +4,9 @@ import (
 	"MyAPPFGO/dao"
 	"MyAPPFGO/model"
 	"fmt"
+	"time"
+
+	"gorm.io/gorm"
 )
 
 type groupdao struct {
@@ -55,4 +58,58 @@ func (r *groupdao) GetGroupInfosDao(uids []int) ([]model.Group, error) {
 		return nil, err
 	}
 	return groups, nil
+}
+func (r *groupdao) GenerateGroupDao(userId int, groupInfo model.GenerateGroup) (model.Group, error) {
+	var groupInformation model.Group
+	//开启事务
+	err := dao.DB.Transaction(func(tx *gorm.DB) error {
+		if err := tx.Table("`groups`").Create(&groupInfo).Error; err != nil {
+			return err
+		}
+		newMember := model.GroupMembers{GroupId: groupInfo.GroupId, UserId: userId, Role: 0, JoinedAt: time.Now()}
+		if err := tx.Table("groupmembers").
+			Create(&newMember).Error; err != nil {
+			return err
+		}
+		groupInformation.GroupId = groupInfo.GroupId
+		groupInformation.GroupAvatar = groupInfo.GroupAvatar
+		groupInformation.GroupName = groupInfo.GroupName
+		groupInformation.CreateAt = groupInfo.CreateAt
+		return nil
+	})
+	return groupInformation, err
+}
+func (r *groupdao) GetCurrentRoleDao(userId int, groupId int) (int, error) {
+	var role int
+	err := dao.DB.Table("groupmembers").Where("user_id=? AND group_id=?", userId, groupId).Pluck("role", &role).Error
+	if err != nil {
+		return -1, err
+	}
+	return role, nil
+}
+func (r *groupdao) GenerateGroupRequestDao(groupRequest model.GroupRequest) error {
+	//防止重复申请
+	err := dao.DB.Table("group_request").Create(&groupRequest).Error
+	if err != nil {
+		return err
+	}
+	return nil
+}
+func (r *groupdao) GetGroupRequestExist(groupReuqest model.GroupRequest) (bool, error) {
+	var countnum int64
+	err := dao.DB.Table("group_request").Where("group_id=? AND user_id=?", groupReuqest.GroupId, groupReuqest.UserId).Count(&countnum).Error
+	if err != nil {
+		return false, err
+	}
+	if countnum > 0 {
+		return true, nil
+	}
+	return false, nil
+}
+func (r *groupdao) GetGroupInforByIdDao(groupId int) (model.Group, error) {
+	var groupInfo model.Group
+	if err := dao.DB.Table("`groups`").Where("group_id=?", groupId).Find(&groupInfo).Error; err != nil {
+		return model.Group{}, err
+	}
+	return groupInfo, nil
 }

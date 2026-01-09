@@ -164,6 +164,7 @@ func (h *HubManage) Run() {
 				}
 			}
 		case msg := <-h.Group:
+			//TODO ACK
 			ok := h.saveMessage(msg)
 			if !ok {
 				fmt.Println("Save Message Error")
