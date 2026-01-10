@@ -113,3 +113,10 @@ func (r *groupdao) GetGroupInforByIdDao(groupId int) (model.Group, error) {
 	}
 	return groupInfo, nil
 }
+func (r *groupdao) DeleteGroupDao(groupId int) error {
+	err := dao.DB.Table("`groups`").Where("group_id=?", groupId).Delete(&model.Group{}).Error
+	if err != nil {
+		return err
+	}
+	return nil
+}

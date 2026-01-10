@@ -128,3 +128,6 @@ func (r *groupservice) GenerateGroupRequest(groupRequest model.GroupRequest) err
 func (r *groupservice) GetGroupInfoById(groupId int) (model.Group, error) {
 	return repository.GroupDao.GetGroupInforByIdDao(groupId)
 }
+func (r *groupservice) DeleteGroup(groupId int) {
+	return repository.GroupDao.DeleteGroupDao(groupId)
+}

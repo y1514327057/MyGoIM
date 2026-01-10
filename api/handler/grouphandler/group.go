@@ -130,6 +130,27 @@ func CreateGroup(c *gin.Context) {
 
 // 删除群聊
 func DeleteGroup(c *gin.Context) {
+	userIdH, ok := c.Get(middleware.ContextUserID)
+	if !ok {
+		c.JSON(http.StatusUnauthorized, gin.H{
+			"msg": "No Authorization",
+		})
+	}
+	userId := userIdH.(int)
+	roleStr := c.Query("role")
+	role, err := strconv.Atoi(roleStr)
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{
+			"msg": "No Role Provide,Rejected",
+		})
+		return
+	} else if role != 0 {
+		c.JSON(http.StatusBadRequest, gin.H{
+			"msg": "Invalid Role to get Permissions",
+		})
+		return
+	}
+	service.GroupService.DeleteGroup(``)
 
 }
 
@@ -161,6 +182,8 @@ func JoinGroup(c *gin.Context) {
 		"msg": "Request Send Successfully",
 	})
 }
+
+// 查看当前群请求
 func GetGroupRequest(c *gin.Context) {
 
 }
