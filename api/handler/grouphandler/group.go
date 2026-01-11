@@ -10,7 +10,7 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-// 查找群聊
+// 加载群聊列表
 func GetGroup(c *gin.Context) {
 	userIdH, ok := c.Get(middleware.ContextUserID)
 	if !ok {
@@ -135,23 +135,41 @@ func DeleteGroup(c *gin.Context) {
 		c.JSON(http.StatusUnauthorized, gin.H{
 			"msg": "No Authorization",
 		})
+		return
 	}
 	userId := userIdH.(int)
-	roleStr := c.Query("role")
-	role, err := strconv.Atoi(roleStr)
+	groupIdStr := c.Query("groupId")
+	groupId, err := strconv.Atoi(groupIdStr)
 	if err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{
-			"msg": "No Role Provide,Rejected",
-		})
-		return
-	} else if role != 0 {
-		c.JSON(http.StatusBadRequest, gin.H{
-			"msg": "Invalid Role to get Permissions",
+			"msg": "No GroupId Provided",
 		})
 		return
 	}
-	service.GroupService.DeleteGroup(``)
-
+	role, err := service.GroupService.GetCurrentRole(userId, groupId)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{
+			"msg": "Something is wrong in Server",
+		})
+		return
+	}
+	if role == 0 {
+		err = service.GroupService.DeleteGroup(groupId)
+		if err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{
+				"msg": "Delete Group Failed",
+			})
+			return
+		}
+	} else {
+		c.JSON(http.StatusForbidden, gin.H{
+			"msg": "User's Role is Not the Owner of the group",
+		})
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{
+		"msg": "Delete Group Successfully",
+	})
 }
 
 // 申请加入群聊
@@ -178,16 +196,94 @@ func JoinGroup(c *gin.Context) {
 		})
 		return
 	}
+	//TODO发送成功,启动事件监听机制去通知用户
 	c.JSON(http.StatusOK, gin.H{
 		"msg": "Request Send Successfully",
 	})
 }
 
-// 查看当前群请求
+// 查看群申请请求
 func GetGroupRequest(c *gin.Context) {
-
+	//只有群主群管理才能收到这个
+	userIdH, ok := c.Get(middleware.ContextUserID)
+	if !ok {
+		c.JSON(http.StatusUnauthorized, gin.H{
+			"msg": "No Authorization",
+		})
+		return
+	}
+	userId := userIdH.(int)
+	//获取当前userId的所有groups
+	groups, err := service.GroupService.GetGroup(userId)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{
+			"msg": "Something is wrong in GetGroup",
+		})
+		return
+	}
+	var groupids []int
+	for _, g := range groups {
+		groupids = append(groupids, g.GroupId)
+	}
+	//根据群ids去查询在群里的所有role
+	rolesMap := service.GroupService.GetRolesByGroupIds(userId, groupids)
+	//管理的群的ids
+	var adminGroupIds []int
+	for groupId, role := range rolesMap {
+		if role == 0 || role == 1 {
+			adminGroupIds = append(adminGroupIds, groupId)
+		}
+	}
+	var groupRequests []model.GroupRequest
+	if len(adminGroupIds) > 0 {
+		groupRequests, err = service.GroupService.GetGroupRequests(adminGroupIds, rolesMap)
+		if err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{
+				"msg": "Something is wrong in Server(GetGroupRequests)",
+			})
+			return
+		}
+	} else {
+		groupRequests = []model.GroupRequest{}
+	}
+	c.JSON(http.StatusOK, gin.H{
+		"data": groupRequests,
+	})
 }
+
+func DealGroupRequests(c *gin.Context) {
+	var groupRequest model.GroupRequest
+	if err := c.ShouldBindJSON(&groupRequest); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{
+			"msg": "No Request Body Provided",
+		})
+		return
+	}
+	//处理请求
+	if err := service.GroupService.HandleGroupRequest(groupRequest); err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{
+			"msg": "Insert Group New Members Error(UpdateGroupMembers)" + err.Error(),
+		})
+		return
+	}
+	//Return Response
+	if groupRequest.Status == 1 {
+		c.JSON(http.StatusOK, gin.H{"msg": "Add Group Successfully"})
+	} else {
+		c.JSON(http.StatusOK, gin.H{"msg": "Add Group was Failed due to Reject"})
+	}
+}
+
+// 搜索群信息
 func GetGroupInfo(c *gin.Context) {
+	userIdH, ok := c.Get(middleware.ContextUserID)
+	if !ok {
+		c.JSON(http.StatusUnauthorized, gin.H{
+			"msg": "No Authorization",
+		})
+		return
+	}
+	userId := userIdH.(int)
 	groupIdstr := c.Query("groupId")
 	groupId, err := strconv.Atoi(groupIdstr)
 	if err != nil {
@@ -196,7 +292,7 @@ func GetGroupInfo(c *gin.Context) {
 		})
 		return
 	}
-	groupInfo, err := service.GroupService.GetGroupInfoById(groupId)
+	groupInfo, err := service.GroupService.GetGroupInfoById(userId, groupId)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{
 			"msg": "Something is wrong in Server:" + err.Error(),
@@ -204,5 +300,26 @@ func GetGroupInfo(c *gin.Context) {
 	}
 	c.JSON(http.StatusOK, gin.H{
 		"data": groupInfo,
+	})
+}
+
+// 更新群信息
+func UpdateGroup(c *gin.Context) {
+	var updateGroup model.UpdateGroup
+	if err := c.ShouldBindJSON(&updateGroup); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{
+			"msg": "No Update Info Provided Or Bind JSON Failed",
+		})
+		return
+	}
+	err := service.GroupService.UpdateGroup(updateGroup)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{
+			"msg": "Update Group Error:" + err.Error(),
+		})
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{
+		"msg": "Update Group Info Successfully",
 	})
 }

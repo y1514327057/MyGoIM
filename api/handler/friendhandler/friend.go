@@ -5,9 +5,10 @@ import (
 	"MyAPPFGO/model"
 	"MyAPPFGO/service"
 	"fmt"
-	"github.com/gin-gonic/gin"
 	"net/http"
 	"strconv"
+
+	"github.com/gin-gonic/gin"
 )
 
 /**
@@ -70,6 +71,7 @@ func RequestFriend(c *gin.Context) {
 		})
 		return
 	}
+	// TODO发送通知
 	c.JSON(http.StatusOK, gin.H{
 		"msg": "Add Friend Request is Send",
 	})

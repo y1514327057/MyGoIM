@@ -7,6 +7,8 @@ type Group struct {
 	GroupName   string    `json:"group_name"`
 	GroupAvatar string    `json:"group_avatar"`
 	CreateAt    time.Time `json:"create_at"`
+	//冗余信息
+	CurrentRole int `json:"current_role" gorm:"-"`
 }
 
 type GroupMembers struct {
@@ -33,4 +35,16 @@ type GroupRequest struct {
 	HandleBy          int        `json:"handle_by" gorm:"default:-1"`
 	HandleTime        *time.Time `json:"handle_time"`
 	Status            int        `json:"status"` //0申请,1允许,2拒绝
+	//查询请求时当前的 请求角色
+	CurrentRole int `json:"current_role" gorm:"-"`
+	//冗余信息
+	UserName    string `json:"user_name" gorm:"-"`
+	UserAvatar  string `json:"user_avatar" gorm:"-"`
+	GroupName   string `json:"group_name" gorm:"-"`
+	GroupAvatar string `json:"group_avatar" gorm:"-"`
+}
+type UpdateGroup struct {
+	GroupId     int    `json:"group_id"`
+	GroupName   string `json:"group_name"`
+	GroupAvatar string `json:"group_avatar"`
 }

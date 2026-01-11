@@ -15,6 +15,7 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
+// 加载会话列表
 func GetSessionList(c *gin.Context) {
 	userIdH, ok := c.Get(middleware.ContextUserID)
 	if !ok {
@@ -27,7 +28,7 @@ func GetSessionList(c *gin.Context) {
 	messages, err := service.SessionService.GetSessionList(userId)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{
-			"msg": "Something Wrong in SessionService to GetSessionList",
+			"msg": "Something Wrong in SessionService to GetSessionList:" + err.Error(),
 		})
 		return
 	}
@@ -35,15 +36,9 @@ func GetSessionList(c *gin.Context) {
 		"data": messages,
 	})
 }
+
+// 点进一个会话
 func UpdateSession(c *gin.Context) {
-	userIdH, ok := c.Get(middleware.ContextUserID)
-	if !ok {
-		c.JSON(http.StatusUnauthorized, gin.H{
-			"msg": "No Authorization",
-		})
-		return
-	}
-	userId := userIdH.(int)
 	var sessionupdate model.SessionUpdate
 	var conversationId string
 	if err := c.ShouldBind(&sessionupdate); err != nil {
@@ -89,7 +84,6 @@ func UpdateSession(c *gin.Context) {
 			"msg": "Update Session Successfully",
 		})
 	} else if sessionupdate.ConvType == "group" {
-		role, err := service.GroupService.GetCurrentRole(userId, sessionupdate.TargetId)
 		if err != nil {
 			c.JSON(http.StatusInternalServerError, gin.H{
 				"msg": "Get Current Role Error",
@@ -97,11 +91,12 @@ func UpdateSession(c *gin.Context) {
 			return
 		}
 		c.JSON(http.StatusOK, gin.H{
-			"msg":         "Update Session Successfully",
-			"currentrole": role,
+			"msg": "Update Session Successfully",
 		})
 	}
 }
+
+// 离开一个会话
 func LeaveSession(c *gin.Context) {
 	var sessionleave model.SessionUpdate
 	if err := c.ShouldBind(&sessionleave); err != nil {

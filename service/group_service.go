@@ -19,7 +19,20 @@ func (r *groupservice) GetGroupIds(groupId int) ([]int, error) {
 
 // 查询user的群ids
 func (r *groupservice) GetGroup(userId int) ([]model.Group, error) {
-	return repository.GroupDao.GetGroupDao(userId)
+	//查询当前用户在group中的role
+	groups, err := repository.GroupDao.GetGroupDao(userId)
+	if err != nil {
+		return []model.Group{}, err
+	}
+	var groupIds = make([]int, 0, len(groups))
+	for _, g := range groups {
+		groupIds = append(groupIds, g.GroupId)
+	}
+	roles := GroupService.GetRolesByGroupIds(userId, groupIds)
+	for i := range groups {
+		groups[i].CurrentRole = roles[groups[i].GroupId]
+	}
+	return groups, nil
 }
 
 // 查询群聊历史聊天记录
@@ -96,8 +109,13 @@ func (r *groupservice) GetGroupMates(groupId int) ([]*model.GroupMembers, error)
 }
 
 // 根据群ids查询 群信息
-func (r *groupservice) GetGroupInfosByids(uids []int) ([]model.Group, error) {
-	return repository.GroupDao.GetGroupInfosDao(uids)
+func (r *groupservice) GetGroupInfosByids(uids []int, roles map[int]int) ([]model.Group, error) {
+	return repository.GroupDao.GetGroupInfosDao(uids, roles)
+}
+
+// 查询当前用户在已加入群中的role
+func (r *groupservice) GetRolesByGroupIds(userId int, groupIds []int) map[int]int {
+	return repository.GroupDao.GetRolesByGroupIdsDao(userId, groupIds)
 }
 
 // 创建群聊
@@ -125,9 +143,79 @@ func (r *groupservice) GenerateGroupRequest(groupRequest model.GroupRequest) err
 	}
 	return nil
 }
-func (r *groupservice) GetGroupInfoById(groupId int) (model.Group, error) {
-	return repository.GroupDao.GetGroupInforByIdDao(groupId)
+
+// 通过Id获取群信息
+func (r *groupservice) GetGroupInfoById(userId int, groupId int) (model.Group, error) {
+	groupInfo, err := repository.GroupDao.GetGroupInforByIdDao(groupId)
+	if err != nil {
+		return model.Group{}, err
+	}
+	//查看自己的角色 如果没有就是-1
+	role, err := repository.GroupDao.GetCurrentRoleDao(userId, groupId)
+	if err != nil {
+		return model.Group{}, err
+	}
+	groupInfo.CurrentRole = role
+	return groupInfo, nil
 }
-func (r *groupservice) DeleteGroup(groupId int) {
+
+// 删除群聊
+func (r *groupservice) DeleteGroup(groupId int) error {
 	return repository.GroupDao.DeleteGroupDao(groupId)
+}
+
+// 查询群申请请求
+func (r *groupservice) GetGroupRequests(groupIds []int, rolesMap map[int]int) ([]model.GroupRequest, error) {
+	groupRequests, err := repository.GroupDao.GetGroupRequestsDao(groupIds, rolesMap)
+	if err != nil {
+		return nil, err
+	}
+	if len(groupRequests) == 0 {
+		return []model.GroupRequest{}, nil
+	}
+	//查询群信息和申请人信息
+	groupInfos, err := r.GetGroupInfosByids(groupIds, rolesMap)
+	if err != nil {
+		return nil, err
+	}
+	//获取申请人信息
+	uidMap := make(map[int]interface{})
+	var uids []int
+	for _, group := range groupRequests {
+		if _, ok := uidMap[group.UserId]; !ok {
+			uidMap[group.UserId] = struct{}{}
+			uids = append(uids, group.UserId)
+		}
+	}
+	userInfos, err := repository.UserInfoDao.GetUsersByIdsDao(uids)
+	if err != nil {
+		return []model.GroupRequest{}, nil
+	}
+	//映射为Map
+	groupMap := make(map[int]model.Group)
+	userMap := make(map[int]model.UserInfo)
+	for _, groupInfo := range groupInfos {
+		groupMap[groupInfo.GroupId] = groupInfo
+	}
+	for _, userInfo := range userInfos {
+		userMap[userInfo.ID] = userInfo
+	}
+	for i := range groupRequests {
+		group := &groupRequests[i]
+		group.GroupName = groupMap[group.GroupId].GroupName
+		group.GroupAvatar = groupMap[group.GroupId].GroupAvatar
+		group.UserName = userMap[group.UserId].Username
+		group.UserAvatar = userMap[group.UserId].AvatarURL
+	}
+	return groupRequests, nil
+}
+
+// 处理好友请求
+func (r *groupservice) HandleGroupRequest(groupRequest model.GroupRequest) error {
+	return repository.GroupDao.HandleGroupRequestDao(groupRequest)
+}
+
+// 更新群信息
+func (r *groupservice) UpdateGroup(updateGroup model.UpdateGroup) error {
+	return repository.GroupDao.UpdateGroupDao(updateGroup)
 }

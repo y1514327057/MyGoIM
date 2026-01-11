@@ -18,6 +18,8 @@ type SessionMsg struct {
 	//Private ReceiverInfo  Session
 	AvatarUrl string `json:"avatar_url"`
 	UserName  string `json:"user_name"`
+	//冗余信息
+	CurrentRole int `json:"current_role" gorm:"default:-1"`
 }
 
 // Update

@@ -3,6 +3,7 @@ package repository
 import (
 	"MyAPPFGO/dao"
 	"MyAPPFGO/model"
+	"errors"
 	"fmt"
 	"time"
 
@@ -51,13 +52,34 @@ func (r *groupdao) GetGroupMateDao(groupId int) ([]*model.GroupMembers, error) {
 	}
 	return groupmates, nil
 }
-func (r *groupdao) GetGroupInfosDao(uids []int) ([]model.Group, error) {
+func (r *groupdao) GetGroupInfosDao(uids []int, roles map[int]int) ([]model.Group, error) {
+	//查询当前user对每个群的角色
 	var groups []model.Group
 	err := dao.DB.Table("groups").Where("group_id IN ?", uids).Find(&groups).Error
 	if err != nil {
 		return nil, err
 	}
+	for i := range groups {
+		groups[i].CurrentRole = roles[groups[i].GroupId]
+	}
 	return groups, nil
+}
+func (r *groupdao) GetRolesByGroupIdsDao(userId int, groupIds []int) map[int]int {
+	var rolesMap = make(map[int]int)
+	type Result struct {
+		GroupId int `json:"group_id" gorm:"column:group_id"`
+		Role    int `json:"role" gorm:"column:role"`
+	}
+	var results []Result
+	err := dao.DB.Table("groupmembers").Where("user_id=? AND group_id IN ?", userId, groupIds).Find(&results).Error
+	if err != nil {
+		return map[int]int{}
+	}
+	//转成map
+	for _, res := range results {
+		rolesMap[res.GroupId] = res.Role
+	}
+	return rolesMap
 }
 func (r *groupdao) GenerateGroupDao(userId int, groupInfo model.GenerateGroup) (model.Group, error) {
 	var groupInformation model.Group
@@ -81,9 +103,12 @@ func (r *groupdao) GenerateGroupDao(userId int, groupInfo model.GenerateGroup) (
 }
 func (r *groupdao) GetCurrentRoleDao(userId int, groupId int) (int, error) {
 	var role int
-	err := dao.DB.Table("groupmembers").Where("user_id=? AND group_id=?", userId, groupId).Pluck("role", &role).Error
-	if err != nil {
-		return -1, err
+	res := dao.DB.Table("groupmembers").Where("user_id=? AND group_id=?", userId, groupId).Select("role").Scan(&role)
+	if res.Error != nil {
+		return -1, res.Error
+	}
+	if res.RowsAffected == 0 {
+		return -1, nil
 	}
 	return role, nil
 }
@@ -115,6 +140,62 @@ func (r *groupdao) GetGroupInforByIdDao(groupId int) (model.Group, error) {
 }
 func (r *groupdao) DeleteGroupDao(groupId int) error {
 	err := dao.DB.Table("`groups`").Where("group_id=?", groupId).Delete(&model.Group{}).Error
+	if err != nil {
+		return err
+	}
+	return nil
+}
+
+func (r *groupdao) GetGroupRequestsDao(groupIds []int, rolesMap map[int]int) ([]model.GroupRequest, error) {
+	var groupRequests []model.GroupRequest
+	err := dao.DB.Table("group_request").Where("group_Id IN ? AND status=0", groupIds).Find(&groupRequests).Error
+	if err != nil {
+		return []model.GroupRequest{}, err
+	}
+	for i := range groupRequests {
+		groupRequests[i].CurrentRole = rolesMap[groupRequests[i].GroupId]
+	}
+	return groupRequests, nil
+}
+func (r *groupdao) HandleGroupRequestDao(groupRequest model.GroupRequest) error {
+	//处理群申请
+	//开启事务处理
+	return dao.DB.Transaction(func(tx *gorm.DB) error {
+		//更新申请表
+		res := tx.Table("group_request").
+			Where("group_id=? AND user_id=? AND status=0", groupRequest.GroupId, groupRequest.UserId).
+			Updates(map[string]interface{}{
+				"status":      groupRequest.Status,
+				"handle_by":   groupRequest.HandleBy,
+				"handle_role": groupRequest.HandleRole,
+				"handle_time": time.Now(),
+			})
+		if res.Error != nil {
+			return res.Error
+		}
+		if res.RowsAffected == 0 {
+			return errors.New("该请求已被处理")
+		}
+		//更新群成员表
+		if groupRequest.Status == 1 {
+			newMember := model.GroupMembers{
+				GroupId:  groupRequest.GroupId,
+				UserId:   groupRequest.UserId,
+				Role:     2,
+				JoinedAt: time.Now(),
+			}
+			if err := tx.Table("groupmembers").Create(&newMember).Error; err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+}
+func (r *groupdao) UpdateGroupDao(updateGroup model.UpdateGroup) error {
+	err := dao.DB.Table("`groups`").Where("group_id=?", updateGroup.GroupId).Updates(map[string]interface{}{
+		"group_name":   updateGroup.GroupName,
+		"group_avatar": updateGroup.GroupAvatar,
+	}).Error
 	if err != nil {
 		return err
 	}

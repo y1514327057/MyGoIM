@@ -2,8 +2,9 @@ package middleware
 
 import (
 	"MyAPPFGO/common/jwtdeal"
-	"github.com/gin-gonic/gin"
 	"net/http"
+
+	"github.com/gin-gonic/gin"
 )
 
 const ContextUserID = "userID"
@@ -28,7 +29,6 @@ func JWTAuthMiddleware() gin.HandlerFunc {
 			c.Abort()
 			return
 		}
-		//TODO 是否有必要将userID换成字符串？
 		c.Set(ContextUserID, claims.UserID)
 		c.Next()
 	}

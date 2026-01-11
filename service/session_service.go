@@ -41,8 +41,11 @@ func (r *sessionservice) GetSessionList(userId int) ([]model.SessionMsg, error) 
 		}
 	}
 	var groupInfos []model.Group
+	var roles = make(map[int]int)
 	if len(groupids) > 0 {
-		groupInfos, err = GroupService.GetGroupInfosByids(groupids)
+		//先查寻当前角色在每个群的role 这是一个map[int]int
+		roles = GroupService.GetRolesByGroupIds(userId, groupids)
+		groupInfos, err = GroupService.GetGroupInfosByids(groupids, roles)
 		if err != nil {
 			return nil, err
 		}
@@ -61,11 +64,13 @@ func (r *sessionservice) GetSessionList(userId int) ([]model.SessionMsg, error) 
 			if u, ok := userMap[msg.TargetId]; ok {
 				msg.AvatarUrl = u.AvatarURL
 				msg.UserName = u.Username
+				msg.CurrentRole = -1
 			}
 		} else if msg.ConvType == "group" {
 			if g, ok := groupMap[msg.TargetId]; ok {
 				msg.AvatarUrl = g.GroupAvatar
 				msg.UserName = g.GroupName
+				msg.CurrentRole = g.CurrentRole
 			}
 		}
 	}
