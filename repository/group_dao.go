@@ -148,7 +148,7 @@ func (r *groupdao) DeleteGroupDao(groupId int) error {
 
 func (r *groupdao) GetGroupRequestsDao(groupIds []int, rolesMap map[int]int) ([]model.GroupRequest, error) {
 	var groupRequests []model.GroupRequest
-	err := dao.DB.Table("group_request").Where("group_Id IN ? AND status=0", groupIds).Find(&groupRequests).Error
+	err := dao.DB.Table("group_request").Where("group_Id IN ?", groupIds).Find(&groupRequests).Error
 	if err != nil {
 		return []model.GroupRequest{}, err
 	}

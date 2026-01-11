@@ -75,11 +75,13 @@ func InitRouter(r *gin.Engine, app *global.App) {
 				//查看群聊请求
 				auth.GET("/getgrouprequest", grouphandler.GetGroupRequest)
 				//处理群聊申请
-				auth.GET("/handlegrouprequest", grouphandler.DealGroupRequests)
+				auth.POST("/handlegrouprequest", grouphandler.DealGroupRequests)
 				//更新群聊申请
 				auth.POST("/updategroup", grouphandler.UpdateGroup)
 				//删除群聊
 				auth.POST("/deletegroup", grouphandler.DeleteGroup)
+				//退出群聊
+				auth.POST("/quitgroup", grouphandler.QuitGroup)
 				//=================================================================
 				//历史查询&首屏加载 Group
 				auth.GET("/grouphistory", grouphandler.GroupHistory)

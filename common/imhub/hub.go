@@ -291,6 +291,7 @@ func (h *HubManage) updateSessionMsg(msg *Message) bool {
 				"last_msg_content":   msg.Content,
 				"last_msg_at":        now,
 				"last_msg_user_name": msg.UserName,
+				"is_active":          1,
 			},
 		}
 		//==================================
@@ -306,6 +307,7 @@ func (h *HubManage) updateSessionMsg(msg *Message) bool {
 			"last_msg_content":   msg.Content,
 			"last_msg_at":        now,
 			"last_msg_user_name": msg.UserName,
+			"is_active":          1,
 		}
 		receiverUpdate := bson.M{
 			"$set": setData,
@@ -361,6 +363,7 @@ func (h *HubManage) updateSessionMsg(msg *Message) bool {
 						"last_msg_content":   msg.Content,
 						"last_msg_at":        now,
 						"last_msg_user_name": msg.UserName, // 谁发的、
+						"is_active":          1,
 					},
 				}
 			} else {
@@ -371,6 +374,7 @@ func (h *HubManage) updateSessionMsg(msg *Message) bool {
 						"last_msg_content":   msg.Content,
 						"last_msg_at":        now,
 						"last_msg_user_name": msg.UserName,
+						"is_active":          1,
 					},
 					"$inc": bson.M{
 						"unread_count": 1,

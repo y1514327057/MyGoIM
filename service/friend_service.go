@@ -32,5 +32,12 @@ func (r *friendservice) RemoveFriendReq(userId int, friendId int) bool {
 	return repository.FriendDao.RemoveFriendReqDao(userId, friendId)
 }
 func (r *friendservice) DeleteFriend(userId int, friendId int) bool {
-	return repository.FriendDao.DeleteFriendDao(userId, friendId)
+	ok, err := repository.FriendDao.DeleteFriendDao(userId, friendId)
+	if err != nil {
+		//重试机制
+	}
+	if !ok {
+		return false
+	}
+	return true
 }

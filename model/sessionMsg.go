@@ -15,6 +15,7 @@ type SessionMsg struct {
 	LastMsgContent  string `json:"last_msg_content" bson:"last_msg_content"`
 	LastMsgUserName string `json:"last_msg_user_name" bson:"last_msg_user_name"`
 	LastMsgAt       int64  `json:"last_msg_at" bson:"last_msg_at"`
+	IsActive        int    `json:"is_active" bson:"is_active"`
 	//Private ReceiverInfo  Session
 	AvatarUrl string `json:"avatar_url"`
 	UserName  string `json:"user_name"`

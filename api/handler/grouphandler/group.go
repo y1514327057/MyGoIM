@@ -251,6 +251,7 @@ func GetGroupRequest(c *gin.Context) {
 	})
 }
 
+// 处理群聊请求
 func DealGroupRequests(c *gin.Context) {
 	var groupRequest model.GroupRequest
 	if err := c.ShouldBindJSON(&groupRequest); err != nil {
@@ -322,4 +323,9 @@ func UpdateGroup(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{
 		"msg": "Update Group Info Successfully",
 	})
+}
+
+// 退出群聊
+func QuitGroup(c *gin.Context) {
+
 }

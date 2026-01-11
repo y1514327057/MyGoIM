@@ -3,9 +3,12 @@ package repository
 import (
 	"MyAPPFGO/dao"
 	"MyAPPFGO/model"
+	"context"
+	"errors"
 	"fmt"
 	"time"
 
+	"go.mongodb.org/mongo-driver/bson"
 	"gorm.io/gorm"
 )
 
@@ -107,12 +110,31 @@ func (r *friendDao) RemoveFriendReqDao(userId int, friendId int) bool {
 	}
 	return true
 }
-func (r *friendDao) DeleteFriendDao(userId int, friendId int) bool {
-	err := dao.DB.Table("friends").
+func (r *friendDao) DeleteFriendDao(userId int, friendId int) (bool, error) {
+	res := dao.DB.Table("friends").
 		Where("(user_id IN (?,?) AND friend_id IN (?,?)) ", userId, friendId, userId, friendId).
-		Delete(&model.Friend{}).Error
-	if err != nil {
-		return false
+		Delete(&model.Friend{})
+	if res.Error != nil {
+		return false, res.Error
 	}
-	return true
+	//MySQL Delete Failed
+	if res.RowsAffected == 0 {
+		return false, errors.New("No Friendship to delete")
+	}
+	//给mongo设置成-1 表示无法发送消息 但是可见
+	filter := bson.M{
+		"$or": []bson.M{
+			{"user_id": userId, "target_id": friendId},
+			{"target_id": userId, "user_id": friendId},
+		},
+		"conv_type": "private",
+	}
+	update := bson.M{
+		"$set": bson.M{"is_active": -1},
+	}
+	_, err := dao.MessageDB.Collection("sessionmessage").UpdateMany(context.TODO(), filter, update)
+	if err != nil {
+		return false, err
+	}
+	return true, nil
 }

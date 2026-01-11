@@ -21,7 +21,8 @@ var SessionDao = new(sessiondao)
 func (r *sessiondao) GetSessionListDao(userId int) ([]model.SessionMsg, error) {
 	collection := dao.MessageDB.Collection("sessionmessage")
 	filter := bson.M{
-		"user_id": userId,
+		"user_id":   userId,
+		"is_active": bson.M{"$in": []int{-1, 1}},
 	}
 	opts := options.Find().SetSort(bson.D{
 		{Key: "update_at", Value: -1},
@@ -53,6 +54,7 @@ func (r *sessiondao) UpdateSessionDao(session model.SessionUpdate) bool {
 		"$set": bson.M{
 			"last_read_at": now,
 			"unread_count": 0,
+			"is_active":    1,
 		},
 	}
 	if _, err := collection.UpdateOne(ctx, filter, update); err != nil {
@@ -68,7 +70,8 @@ func (r *sessiondao) UpdateSessionDao(session model.SessionUpdate) bool {
 	}
 	update2 := bson.M{
 		"$set": bson.M{
-			"status": enum.MsgStatusRead,
+			"status":    enum.MsgStatusRead,
+			"is_active": 1,
 		},
 	}
 	_, err := dao.MessageCollection.UpdateMany(ctx, filter2, update2)
