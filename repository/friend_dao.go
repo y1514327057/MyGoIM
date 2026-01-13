@@ -110,29 +110,35 @@ func (r *friendDao) RemoveFriendReqDao(userId int, friendId int) bool {
 	}
 	return true
 }
-func (r *friendDao) DeleteFriendDao(userId int, friendId int) (bool, error) {
-	res := dao.DB.Table("friends").
-		Where("(user_id IN (?,?) AND friend_id IN (?,?)) ", userId, friendId, userId, friendId).
-		Delete(&model.Friend{})
-	if res.Error != nil {
-		return false, res.Error
-	}
-	//MySQL Delete Failed
-	if res.RowsAffected == 0 {
-		return false, errors.New("No Friendship to delete")
-	}
-	//给mongo设置成-1 表示无法发送消息 但是可见
-	filter := bson.M{
-		"$or": []bson.M{
-			{"user_id": userId, "target_id": friendId},
-			{"target_id": userId, "user_id": friendId},
-		},
-		"conv_type": "private",
-	}
-	update := bson.M{
-		"$set": bson.M{"is_active": -1},
-	}
-	_, err := dao.MessageDB.Collection("sessionmessage").UpdateMany(context.TODO(), filter, update)
+func (r *friendDao) DeleteFriendDao(ctx context.Context, userId int, friendId int) (bool, error) {
+	err := dao.DB.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		res := tx.Table("friends").
+			Where("(user_id IN (?,?) AND friend_id IN (?,?)) ", userId, friendId, userId, friendId).
+			Delete(&model.Friend{})
+		if res.Error != nil {
+			return res.Error
+		}
+		//MySQL Delete Failed
+		if res.RowsAffected == 0 {
+			return errors.New("No Friendship to delete")
+		}
+		//给mongo设置成-1 表示无法发送消息 但是可见
+		filter := bson.M{
+			"$or": []bson.M{
+				{"user_id": userId, "target_id": friendId},
+				{"target_id": userId, "user_id": friendId},
+			},
+			"conv_type": "private",
+		}
+		update := bson.M{
+			"$set": bson.M{"is_active": -1},
+		}
+		_, err := dao.MessageDB.Collection("sessionmessage").UpdateMany(ctx, filter, update)
+		if err != nil {
+			return err
+		}
+		return nil
+	})
 	if err != nil {
 		return false, err
 	}

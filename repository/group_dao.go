@@ -3,10 +3,12 @@ package repository
 import (
 	"MyAPPFGO/dao"
 	"MyAPPFGO/model"
+	"context"
 	"errors"
 	"fmt"
 	"time"
 
+	"go.mongodb.org/mongo-driver/bson"
 	"gorm.io/gorm"
 )
 
@@ -200,4 +202,33 @@ func (r *groupdao) UpdateGroupDao(updateGroup model.UpdateGroup) error {
 		return err
 	}
 	return nil
+}
+func (r *groupdao) QuitGroupDao(ctx context.Context, userId int, groupId int) error {
+	err := dao.DB.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		err := tx.Table("groupmembers").Where("group_id=? AND user_id=?", groupId, userId).Delete(model.GroupMembers{}).Error
+		if err != nil {
+			return err
+		}
+		//更新会话
+		filter := bson.M{
+			"user_id":   userId,
+			"target_id": groupId,
+			"conv_type": "group",
+		}
+		update := bson.M{
+			"$set": bson.M{
+				"is_active": -1,
+			},
+		}
+		_, err = dao.MessageDB.Collection("sessionmessage").UpdateOne(ctx, filter, update)
+		if err != nil {
+			return err
+		}
+		return nil
+	})
+	if err != nil {
+		return err
+	}
+	return nil
+
 }

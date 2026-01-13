@@ -327,5 +327,30 @@ func UpdateGroup(c *gin.Context) {
 
 // 退出群聊
 func QuitGroup(c *gin.Context) {
-
+	userIdH, ok := c.Get(middleware.ContextUserID)
+	if !ok {
+		c.JSON(http.StatusUnauthorized, gin.H{
+			"msg": "No Authorization",
+		})
+		return
+	}
+	userId := userIdH.(int)
+	groupIdStr := c.Query("groupId")
+	groupId, err := strconv.Atoi(groupIdStr)
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{
+			"msg": "No groupId Provided",
+		})
+		return
+	}
+	err = service.GroupService.QuitGroup(c, userId, groupId)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{
+			"msg": "Quit Group Opteration Failed",
+		})
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{
+		"msg": "Quit Group Successfully:" + groupIdStr,
+	})
 }

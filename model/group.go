@@ -38,6 +38,7 @@ type GroupRequest struct {
 	//查询请求时当前的 请求角色
 	CurrentRole int `json:"current_role" gorm:"-"`
 	//冗余信息
+	HandleName  string `json:"handle_name" gorm:"-"`
 	UserName    string `json:"user_name" gorm:"-"`
 	UserAvatar  string `json:"user_avatar" gorm:"-"`
 	GroupName   string `json:"group_name" gorm:"-"`

@@ -4,6 +4,7 @@ import (
 	"MyAPPFGO/common/imhub"
 	"MyAPPFGO/model"
 	"MyAPPFGO/repository"
+	"context"
 	"errors"
 )
 
@@ -187,6 +188,14 @@ func (r *groupservice) GetGroupRequests(groupIds []int, rolesMap map[int]int) ([
 			uids = append(uids, group.UserId)
 		}
 	}
+	//获取处理人信息 添加到->uids
+	handleMap := make(map[int]interface{})
+	for _, group := range groupRequests {
+		if _, ok := handleMap[group.HandleBy]; !ok {
+			handleMap[group.HandleBy] = struct{}{}
+			uids = append(uids, group.HandleBy)
+		}
+	}
 	userInfos, err := repository.UserInfoDao.GetUsersByIdsDao(uids)
 	if err != nil {
 		return []model.GroupRequest{}, nil
@@ -206,6 +215,7 @@ func (r *groupservice) GetGroupRequests(groupIds []int, rolesMap map[int]int) ([
 		group.GroupAvatar = groupMap[group.GroupId].GroupAvatar
 		group.UserName = userMap[group.UserId].Username
 		group.UserAvatar = userMap[group.UserId].AvatarURL
+		group.HandleName = userMap[group.HandleBy].Username
 	}
 	return groupRequests, nil
 }
@@ -218,4 +228,9 @@ func (r *groupservice) HandleGroupRequest(groupRequest model.GroupRequest) error
 // 更新群信息
 func (r *groupservice) UpdateGroup(updateGroup model.UpdateGroup) error {
 	return repository.GroupDao.UpdateGroupDao(updateGroup)
+}
+
+// 退出群聊
+func (r *groupservice) QuitGroup(ctx context.Context, userId int, groupId int) error {
+	return repository.GroupDao.QuitGroupDao(ctx, userId, groupId)
 }

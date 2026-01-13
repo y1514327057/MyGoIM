@@ -3,6 +3,9 @@ package service
 import (
 	"MyAPPFGO/model"
 	"MyAPPFGO/repository"
+	"context"
+	"errors"
+	"log"
 )
 
 type friendservice struct{}
@@ -31,10 +34,13 @@ func (r *friendservice) GetFriendReq(userId int) ([]model.FriendReqDetail, error
 func (r *friendservice) RemoveFriendReq(userId int, friendId int) bool {
 	return repository.FriendDao.RemoveFriendReqDao(userId, friendId)
 }
-func (r *friendservice) DeleteFriend(userId int, friendId int) bool {
-	ok, err := repository.FriendDao.DeleteFriendDao(userId, friendId)
+func (r *friendservice) DeleteFriend(ctx context.Context, userId int, friendId int) bool {
+	ok, err := repository.FriendDao.DeleteFriendDao(ctx, userId, friendId)
 	if err != nil {
-		//重试机制
+		if errors.Is(ctx.Err(), context.DeadlineExceeded) {
+			log.Println("操作失败,删除超时")
+		}
+		return false
 	}
 	if !ok {
 		return false

@@ -174,7 +174,7 @@ func DeleteFriend(c *gin.Context) {
 			"msg": "No friendId Provide Or Strconv Error",
 		})
 	}
-	ok := service.FriendService.DeleteFriend(userId, friendId)
+	ok := service.FriendService.DeleteFriend(c, userId, friendId)
 	if !ok {
 		c.JSON(http.StatusInternalServerError, gin.H{
 			"msg": "Delete Friend Error",
