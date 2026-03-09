@@ -5,6 +5,7 @@ package main
 import (
 	"MyAPPFGO/api"
 	"MyAPPFGO/api/handler/userinfohandler"
+	"MyAPPFGO/common/etcd"
 	"MyAPPFGO/common/imhub"
 	"MyAPPFGO/config"
 	"MyAPPFGO/dao"
@@ -17,17 +18,25 @@ import (
 
 // MyAPP入口 注册接口+监听端口
 func main() {
-	//加载配置yaml
 	config.InitConfig()
-	//初始化Mysql
 	dao.InitMySQL()
-	//初始化Redis
 	dao.InitRedis()
-	//初始化Mongo
 	dao.InitMongo()
-	//Close GRPC
-	defer service.CloseSearchConnection()
+	//服务注册
+	registry, err := etcd.NewServiceRegister(
+		[]string{"47.105.117.129:2379"},
+		"/im/service/chat-node-1",
+		"127.0.0.1:8080",
+		10)
+	if err != nil {
+		panic(err)
+	}
+	if registry == nil {
+		panic("注册失败")
+	}
+	defer registry.Close()
 	hub := newHub()
+	//实现了一个依赖注入
 	userhandler := userinfohandler.NewUserHandler(hub)
 	app := &global.App{
 		Hub:      hub,
@@ -35,13 +44,9 @@ func main() {
 	}
 	//启动事件监听 如果有人发布了refresh 就去执行这个RefreshHandler
 	event.EventBus.Subscribe("refresh", event.RefreshHandler(hub))
-	//启动连接管理器Hub
 	go hub.Run()
-	//获取gin引擎
 	r := gin.Default()
-	//注册接口
 	api.InitRouter(r, app)
-	//监听端口
 	r.Run(":8080")
 }
 func newHub() *imhub.HubManage {
